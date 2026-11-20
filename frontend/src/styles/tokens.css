@@ -1,0 +1,143 @@
+/* =============================================================
+   Morrow design tokens
+   -------------------------------------------------------------
+   The ONLY file in the app that may contain colour values.
+   Components reference these variables, never hex codes.
+   The app has one light theme; the navy sidebar is the only dark
+   surface and has its own --sidebar-* tokens.
+   ============================================================= */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5F9;
+  --border: #E2E8F0;
+
+  /* Text */
+  --text: #0F172A;
+  --text-body: #475569;
+  --text-muted: #5B6B80;
+  /* Captions only: below AA on white, never for essential copy */
+  --text-soft: #94A3B8;
+
+  /* Brand: Morrow logo gradient. Turquoise fills carry dark navy text. */
+  --accent: #00D2C8;
+  --accent-hover: #00B8AF;
+  --cta: var(--accent);
+  --cta-hover: var(--accent-hover);
+  --on-cta: #0F172A;
+  --highlight: #FACC15;
+  --highlight-hover: #EAB308;
+  --on-highlight: #1F2937;
+  --accent-2: #4A15A3;
+  --brand-gradient: linear-gradient(135deg, #00D2C8 0%, #4A15A3 100%);
+  /* Text placed on any solid accent/status fill. */
+  --on-accent: #0F172A;
+
+  /* Status (fills, dots, bars). Use the --*-text tokens for words. */
+  --success: #10B981;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --on-danger: #FFFFFF;
+
+  /* Sidebar: darkest base of the logo gradient */
+  --sidebar: #200B48;
+  --sidebar-text: #FFFFFF;
+  --sidebar-muted: #B9AEE0;
+  --sidebar-border: #3A2371;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-accent: #00D2C8;
+
+  /* Platform identity: used only as low-opacity tile tints and icons. */
+  --platform-instagram: #E1306C;
+  --platform-facebook: #1877F2;
+  --platform-linkedin: #0A66C2;
+  --platform-tiktok: #FE2C55;
+  --platform-instagram-gradient: linear-gradient(45deg, #F58529, #DD2A7B 45%, #8134AF 75%, #515BD4);
+
+  /* Typography */
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-title: 30px;
+  --fs-stat: 38px;
+  --fs-section: 19px;
+  --fs-body: 15px;
+  --fs-meta: 14px;
+  --fs-badge: 12.5px;
+  --fw-strong: 600;
+  --fw-medium: 500;
+  --fw-regular: 400;
+  --lh-tight: 1.25;
+  --lh-body: 1.5;
+
+  /* Shape and spacing */
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+  --card-padding: 28px;
+  --control-height: 40px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Dashboard "Your tools" cards: vivid fills drawn from the brand palette.
+     Each pair is a gradient (start, end); --on-tool-* is the text colour. */
+  --tool-create: #4A15A3;
+  --tool-create-2: #7436DB;
+  --on-tool-create: #FFFFFF;
+  --tool-planner: #00D2C8;
+  --tool-planner-2: #00AFA6;
+  --on-tool-planner: #0F172A;
+  --tool-schedule: #FACC15;
+  --tool-schedule-2: #F6B70B;
+  --on-tool-schedule: #1F2937;
+  --tool-channels: #2547D0;
+  --tool-channels-2: #4C5BEF;
+  --on-tool-channels: #FFFFFF;
+
+  /* Plan picker tiers: accent fill + a text-safe variant (AA on white). */
+  --tier-starter: var(--accent);
+  --tier-starter-text: var(--accent-text);
+  --tier-plus: var(--accent-2);
+  --tier-plus-text: var(--accent-2);
+  --tier-enterprise: #2547D0;
+  --tier-enterprise-text: #2547D0;
+
+  /* Layout */
+  --sidebar-width: 104px;
+  --sidebar-rail: 76px;
+  --topbar-height: 72px;
+  --page-max: 1320px;
+
+  /* ---- Derived from the tokens above ---- */
+
+  /* Tinted backgrounds for badges, chips and active states */
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --accent-2-soft: color-mix(in srgb, var(--accent-2) 12%, var(--surface));
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--surface));
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  --sidebar-active: color-mix(in srgb, var(--sidebar-accent) 18%, var(--sidebar));
+  --cta-soft: color-mix(in srgb, var(--cta) 14%, var(--surface));
+  --mint: #E6FAF9;
+
+  /* Text-safe variants: 50% hue + 50% text colour; all pass AA on their -soft tint. */
+  --accent-text: #08796F;
+  --accent-2-text: color-mix(in srgb, var(--accent-2) 50%, var(--text));
+  --success-text: color-mix(in srgb, var(--success) 50%, var(--text));
+  --warning-text: color-mix(in srgb, var(--warning) 50%, var(--text));
+  --danger-text: color-mix(in srgb, var(--danger) 50%, var(--text));
+
+  /* Effects */
+  --shadow-hover: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  --shadow-popover: 0 12px 32px color-mix(in srgb, var(--text) 14%, transparent);
+  --ring: 0 0 0 2px var(--accent);
+  --ring-offset: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-2);
+  --scrim: color-mix(in srgb, var(--sidebar) 55%, transparent);
+}
