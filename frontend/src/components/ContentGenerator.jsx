@@ -112,11 +112,63 @@ function ContentGenerator({ accounts }) {
   const [cropModal, setCropModal] = useState(null);
   const [imageGenerating, setImageGenerating] = useState(false);
   const [imageQuotaExceeded, setImageQuotaExceeded] = useState(false);
+  const [canvaStatus, setCanvaStatus] = useState({ configured: false, connected: false });
+  const [canvaBusy, setCanvaBusy] = useState(false);
+  const [canvaEditUrl, setCanvaEditUrl] = useState('');
   const [proTrialCount, setProTrialCount] = useState(() => {
     const stored = parseInt(localStorage.getItem('proTrialCount') || '0', 10);
     return Number.isFinite(stored) && stored > 0 ? stored : 0;
   });
   const [competitorLoading, setCompetitorLoading] = useState(false);
+
+  useEffect(() => {
+    api.get('/canva/status').then(({ data }) => setCanvaStatus(data)).catch(() => {});
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('canva_connected') === 'true') {
+      toast.success(t('contentGenerator.canvaConnected'));
+      api.get('/canva/status').then(({ data }) => setCanvaStatus(data)).catch(() => {});
+      params.delete('canva_connected');
+      params.delete('canva_error');
+      const query = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+    } else if (params.get('canva_connected') === 'false') {
+      toast.error(t('contentGenerator.canvaConnectFailed'));
+      params.delete('canva_connected');
+      const query = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+    }
+  }, [t]);
+
+  const handleCanvaConnect = async () => {
+    if (!ensureToken()) return;
+    try {
+      const { data } = await api.get('/canva/connect', { params: { return_to: '/create' } });
+      window.location.assign(data.auth_url);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || err.message || t('contentGenerator.canvaConnectFailed'));
+    }
+  };
+
+  const handleCanvaEdit = async () => {
+    if (!mediaFile || mediaType !== 'image') return;
+    if (!canvaStatus.connected) {
+      toast.error(t('contentGenerator.connectCanvaFirst'));
+      return;
+    }
+    setCanvaBusy(true);
+    setCanvaEditUrl('');
+    try {
+      const formData = new FormData();
+      formData.append('image', mediaFile, mediaFile.name || 'morrow-generated.png');
+      const { data } = await api.post('/canva/make-editable', formData, { timeout: 180000 });
+      setCanvaEditUrl(data.edit_url);
+      toast.success(t('contentGenerator.canvaDesignReady'));
+    } catch (err) {
+      toast.error(err.response?.data?.detail || err.message || t('contentGenerator.canvaEditFailed'));
+    } finally {
+      setCanvaBusy(false);
+    }
+  };
   const fileInputRef = useRef(null);
   const scrollToWorkflowStep = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -187,6 +239,11 @@ function ContentGenerator({ accounts }) {
   };
 
   const handleClearAll = () => {
+    const hasDraft = Boolean(
+      topic.trim() || content || imagePrompt.trim() || mediaFile || draft.media ||
+      strategyData || Object.keys(publishResults || {}).length
+    );
+    if (hasDraft && !window.confirm(t('contentGenerator.clearAllTitle'))) return;
     tiktokPollRef.current = null;
     removeMedia();
     setLoading(false);
@@ -512,7 +569,7 @@ function ContentGenerator({ accounts }) {
     <div className="content-generator">
       <header className="studio-head">
         <div>
-          <h2 className="studio-head__title">Create a post</h2>
+          <h1 className="studio-head__title">Create a post</h1>
           <p className="studio-head__sub">Write a brief, review your draft, then add media and choose where it goes.</p>
         </div>
         <button
@@ -550,7 +607,9 @@ function ContentGenerator({ accounts }) {
         <section className="studio-card gen-form" id="studio-step-write">
           <h3 className="studio-card__title">{t('contentGenerator.createHeading')}</h3>
           <p className="studio-card__hint">{t('contentGenerator.createSubheading')}</p>
+          <label className="studio-field-label" htmlFor="post-topic">{t('contentGenerator.topicLabel')}</label>
           <textarea
+            id="post-topic"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder={t('contentGenerator.topicPlaceholder')}
@@ -607,6 +666,12 @@ function ContentGenerator({ accounts }) {
                 );
               })}
             </div>
+            {connectedPlatforms.length === 0 && (
+              <p className="studio-connect-hint">
+                Connect a social account to publish when your draft is ready.{' '}
+                <Link to="/channels">Connect channels</Link>
+              </p>
+            )}
           </section>
         </div>
 
@@ -848,6 +913,11 @@ function ContentGenerator({ accounts }) {
                   t('contentGenerator.freeGenerator')
                 )}
               </button>
+              {canvaStatus.configured && !canvaStatus.connected && (
+                <button className="btn btn-outline" onClick={handleCanvaConnect} disabled={imageGenerating}>
+                  {t('contentGenerator.connectCanva')}
+                </button>
+              )}
             </div>
             {imageGenerating && (
               <div className="image-loading">
@@ -890,13 +960,30 @@ function ContentGenerator({ accounts }) {
             {mediaFile && (
               <div className="media-preview">
                 {mediaType === 'image' && mediaPreview && (
-                  <img
-                    src={mediaPreview}
-                    alt={t('scheduler.previewAlt')}
-                    decoding="async"
-                    className="media-preview-img"
-                    onError={(e) => console.error('Image load failed:', e.target.src)}
-                  />
+                  <>
+                    <img
+                      src={mediaPreview}
+                      alt={t('scheduler.previewAlt')}
+                      decoding="async"
+                      className="media-preview-img"
+                      onError={(e) => console.error('Image load failed:', e.target.src)}
+                    />
+                    {canvaStatus.configured && (
+                      <div className="canva-edit-actions">
+                        {!canvaStatus.connected ? (
+                          <button className="btn btn-outline btn-sm" onClick={handleCanvaConnect}>
+                            {t('contentGenerator.connectCanva')}
+                          </button>
+                        ) : (
+                          <button className="btn btn-outline btn-sm" onClick={handleCanvaEdit} disabled={canvaBusy}>
+                            {canvaBusy ? <><span className="spinner-sm" /> {t('contentGenerator.canvaPreparing')}</> : t('contentGenerator.makeEditableCanva')}
+                          </button>
+                        )}
+                        {canvaEditUrl && <a className="btn btn-primary btn-sm" href={canvaEditUrl} target="_blank" rel="noreferrer">{t('contentGenerator.openCanva')}</a>}
+                      </div>
+                    )}
+                    {canvaStatus.configured && <p className="canva-edit-note">{t('contentGenerator.canvaCreditsNote')}</p>}
+                  </>
                 )}
                 {mediaType === 'video' && mediaPreview && (
                   <video src={mediaPreview} controls className="media-preview-video" />

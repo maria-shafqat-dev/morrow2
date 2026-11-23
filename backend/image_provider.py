@@ -62,6 +62,12 @@ def problem() -> str:
         return "No image provider is set up (IMAGE_PROVIDER=none in backend/.env)."
     if IMAGE_PROVIDER not in PROVIDERS:
         return f'IMAGE_PROVIDER="{IMAGE_PROVIDER}" is not a supported image provider. Use pollinations or none.'
+    if IMAGE_API_KEY.startswith("pk_"):
+        return (
+            "IMAGE_API_KEY is a Pollinations app key (pk_), which cannot authenticate image requests. "
+            "Use a Pollinations secret key (sk_) from https://enter.pollinations.ai/keys. "
+            "Gemini remains available in AI Image Studio if GEMINI_API_KEY is configured."
+        )
     return ""
 
 

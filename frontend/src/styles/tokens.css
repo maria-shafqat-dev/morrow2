@@ -31,6 +31,8 @@
   --on-cta: #0F172A;
   --highlight: #FACC15;
   --highlight-hover: #EAB308;
+  --highlight-gradient: linear-gradient(135deg, #FFE566 0%, #FACC15 52%, #F4A900 100%);
+  --highlight-gradient-hover: linear-gradient(135deg, #FFEA80 0%, #F5C20A 52%, #E99B00 100%);
   --on-highlight: #1F2937;
   --accent-2: #4A15A3;
   --brand-gradient: linear-gradient(135deg, #00D2C8 0%, #4A15A3 100%);
@@ -110,7 +112,7 @@
   --tier-enterprise-text: #2547D0;
 
   /* Layout */
-  --sidebar-width: 104px;
+  --sidebar-width: 232px;
   --sidebar-rail: 76px;
   --topbar-height: 72px;
   --page-max: 1320px;

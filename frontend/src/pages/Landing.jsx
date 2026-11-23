@@ -14,10 +14,10 @@ import SplashCursor from '../components/SplashCursor';
 import Footer from '../components/Footer';
 import { Logo } from '../components/ui';
 import { isAuthenticated, clearAuth } from '../auth';
-import headphonesImg from '../assets/headphones.jpg';
-import watchImg from '../assets/watch.jpg';
-import coffeeImg from '../assets/coffee.jpg';
-import productImg from '../assets/product.jpg';
+import headphonesImg from '../assets/campaignimg-1.png';
+import watchImg from '../assets/campaignimg-2.png';
+import coffeeImg from '../assets/campaignimg-3.png';
+import productImg from '../assets/campaignimg-4.png';
 
 const FLOWING_ITEMS = [
   { link: '#create', text: 'Generate' },

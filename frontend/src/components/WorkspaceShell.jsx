@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, LayoutDashboard,
+  Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard,
   LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, Users, X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { Badge, IconButton } from './ui';
+import { Badge, Button, IconButton } from './ui';
 import { BRAND_NAME } from './ui/Logo';
 import LanguageSelector from './LanguageSelector';
 import NotificationBell from './NotificationBell';
@@ -14,7 +14,7 @@ import './WorkspaceShell.css';
 /**
  * App chrome: icon rail + topbar around every signed-in screen.
  *
- *   >= 768px  Canva-style rail: icon tile with a short label underneath.
+ *   >= 768px  Persistent labeled navigation with an optional compact rail.
  *             "Collapse" hides the labels; each item then shows its name in a
  *             tooltip on hover and keyboard focus (and always keeps an
  *             accessible name).
@@ -39,6 +39,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
 
   const navItems = [
     { label: t('nav.dashboard'), to: '/dashboard', icon: LayoutDashboard, key: 'dashboard' },
+    { label: t('nav.imageStudio'), to: '/image-studio', icon: Image, key: 'image-studio' },
     { label: t('nav.calendar'), to: '/calendar', icon: CalendarDays, key: 'calendar' },
     { label: t('dashboard.channelsLabel') || 'Channels', to: '/channels', icon: Users, key: 'channels' },
     { label: t('nav.aiResponder'), to: '/ai-responder', icon: Bot, key: 'ai-responder' },
@@ -134,6 +135,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
           </Link>
 
           <nav className="m-nav" aria-label={t('dashboard.workspaceSection')}>
+            <span className="m-nav__heading m-sidebar__label">{t('dashboard.workspaceSection')}</span>
             {navItems.map(({ key, to, label, icon: Icon }) => (
               <Link
                 key={key}
@@ -174,6 +176,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               onClick={toggleCollapsed}
             >
               {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+              <span className="m-sidebar__label">{collapseLabel}</span>
             </button>
           </div>
         </aside>
@@ -196,6 +199,17 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               <Badge tone="accent-2" className="m-topbar__credits morrow-yellow-badge">{credits}</Badge>
               <NotificationBell />
               <LanguageSelector />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={LogOut}
+                className="m-topbar__logout"
+                aria-label={t('nav.logout')}
+                title={t('nav.logout')}
+                onClick={onLogout}
+              >
+                <span>{t('nav.logout')}</span>
+              </Button>
               <div className="m-user">
                 <span className="m-user__avatar" aria-hidden="true">{displayName.charAt(0).toUpperCase()}</span>
                 <span className="m-user__text">

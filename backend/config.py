@@ -39,6 +39,13 @@ FIRESTORE_DATABASE = os.getenv("FIRESTORE_DATABASE", "").strip()
 
 # Where users land after login/connect flows. Defaults to the app itself.
 FRONTEND_URL = (os.getenv("FRONTEND_URL", "").strip() or APP_BASE_URL).rstrip("/")
+# Keep local OAuth returns on the same canonical loopback host as APP_BASE_URL.
+# Windows can launch Uvicorn from a shell that has an old FRONTEND_URL inherited
+# in its environment; python-dotenv intentionally leaves those inherited values
+# alone. That stale localhost origin breaks Canva when the user opened Morrow at
+# 127.0.0.1 (and vice versa, due to browser origin/cookie isolation).
+if urlparse(APP_BASE_URL).hostname == "127.0.0.1" and urlparse(FRONTEND_URL).hostname == "localhost":
+    FRONTEND_URL = FRONTEND_URL.replace("localhost", "127.0.0.1", 1)
 
 # The browser normally reaches the API through Vite's /api proxy (same origin),
 # so CORS only matters for direct calls. Allow the app's own origin, plus its
@@ -104,9 +111,9 @@ TIKTOK_CLIENT_SECRET = os.getenv("TIKTOK_CLIENT_SECRET", "").strip()
 TIKTOK_REDIRECT_URI = os.getenv("TIKTOK_REDIRECT_URI", "").strip()
 TIKTOK_SCOPES = os.getenv("TIKTOK_SCOPES", "user.info.basic,video.upload,video.publish").strip()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1")
 GEMINI_TEXT_MODEL = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite")
 
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
@@ -114,6 +121,13 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 # AI image generation (see image_provider.py). pollinations | none.
 IMAGE_PROVIDER = (os.getenv("IMAGE_PROVIDER") or "pollinations").strip().lower()
 IMAGE_API_KEY = os.getenv("IMAGE_API_KEY", "").strip()
+
+# Canva (per-user OAuth; all client secrets stay server-side).
+CANVA_CLIENT_ID = os.getenv("CANVA_CLIENT_ID", "").strip()
+CANVA_CLIENT_SECRET = os.getenv("CANVA_CLIENT_SECRET", "").strip()
+_CANVA_DEFAULT_API_BASE = API_BASE_URL
+CANVA_REDIRECT_URI = os.getenv("CANVA_REDIRECT_URI", "").strip() or f"{_CANVA_DEFAULT_API_BASE}/api/canva/callback"
+CANVA_SCOPES = os.getenv("CANVA_SCOPES", "asset:read asset:write design:content:write").strip()
 
 # ---------------------------------------------------------------------------
 # AI Auto-Responder: webhooks + engagement

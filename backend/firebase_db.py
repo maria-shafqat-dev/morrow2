@@ -115,6 +115,8 @@ analysis_cache = db.collection("analysis_cache")
 
 # OAuth state (TikTok PKCE verifier + connecting user), single-use.
 oauth_states = db.collection("oauth_states")
+canva_connections = db.collection("canva_connections")
+image_studio_profiles = db.collection("image_studio_profiles")
 
 # Auto-Responder
 brand_personas = db.collection("brand_personas")      # one rule set per user

@@ -6,6 +6,7 @@ import api from './axios';
 const TOKEN_SPENDING_URLS = [
   '/content/generate',
   '/content/generate-image',
+  '/image-studio/generate',
   '/content/publish',
   '/schedule',
   '/calendar/post',

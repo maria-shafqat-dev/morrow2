@@ -108,6 +108,7 @@ export const RTL_LANGUAGES = ['ar', 'ur', 'he', 'fa', 'ps', 'sd', 'ku', 'ug', 'y
 const en = {
   nav: {
     dashboard: 'Dashboard',
+    imageStudio: 'AI Image Studio',
     aiResponder: 'AI Responder',
     createPost: 'Create post',
     billing: 'Plans & billing',
@@ -2377,6 +2378,16 @@ const addEn3 = {
   contentGenerator: {
     youWinBecause: 'You win because:',
     optimizeError: 'Failed to optimize content',
+    connectCanva: 'Connect Canva',
+    connectCanvaFirst: 'Connect your Canva account first.',
+    canvaConnected: 'Canva is connected.',
+    canvaConnectFailed: 'Could not connect Canva. Please try again.',
+    makeEditableCanva: 'Make editable in Canva',
+    canvaPreparing: 'Preparing editable design…',
+    canvaDesignReady: 'Your editable Canva design is ready.',
+    canvaEditFailed: 'Could not create the Canva design. Please try again.',
+    openCanva: 'Open in Canva to edit',
+    canvaCreditsNote: 'Layer conversion uses Canva AI credits and works best with flat social graphics.',
   },
 };
 

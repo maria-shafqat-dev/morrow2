@@ -1,0 +1,148 @@
+/* Shared polish for every signed-in workspace section. Keep motion short,
+   spatially small, and opt out fully for users who prefer reduced motion. */
+@keyframes morrow-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes morrow-sheen {
+  from { transform: translateX(-125%) skewX(-18deg); }
+  to { transform: translateX(225%) skewX(-18deg); }
+}
+
+.m-page {
+  animation: morrow-page-enter 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.m-page > .m-page-header { animation: morrow-page-enter 460ms cubic-bezier(.2,.75,.25,1) both; }
+.m-page > :not(.m-page-header) { animation: morrow-page-enter 480ms cubic-bezier(.2,.75,.25,1) both; }
+.m-page > :nth-child(2) { animation-delay: 45ms; }
+.m-page > :nth-child(3) { animation-delay: 90ms; }
+.m-page > :nth-child(4) { animation-delay: 135ms; }
+.m-page > :nth-child(5) { animation-delay: 180ms; }
+
+.m-btn,
+.m-nav__link,
+.m-rail-create,
+.dash-slideshow__btn,
+.dash-slideshow__dot,
+.ais-result-image {
+  transition-timing-function: cubic-bezier(.2,.75,.25,1);
+}
+
+.m-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease,
+    background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.m-btn::after {
+  position: absolute;
+  z-index: -1;
+  inset: -20% auto -20% -30%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 32%, transparent), transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+.m-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--text) 45%, transparent); }
+.m-btn:hover:not(:disabled)::after { opacity: 1; animation: morrow-sheen 650ms ease both; }
+.m-btn:active:not(:disabled) { transform: translateY(0) scale(.985); }
+.m-btn--cta,
+.morrow-yellow-action {
+  border-color: color-mix(in srgb, var(--highlight) 70%, transparent) !important;
+  background: var(--highlight-gradient) !important;
+  color: var(--on-highlight) !important;
+  box-shadow: 0 6px 15px -10px color-mix(in srgb, var(--highlight) 85%, transparent);
+}
+.m-btn--cta:hover:not(:disabled),
+.morrow-yellow-action:hover:not(:disabled) {
+  background: var(--highlight-gradient-hover) !important;
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--highlight) 90%, var(--text));
+}
+
+.m-card,
+.ais-panel,
+.dash-tool,
+.m-stat,
+.m-popover {
+  transition: transform 220ms cubic-bezier(.2,.75,.25,1), border-color 220ms ease,
+    box-shadow 220ms ease, background-color 220ms ease;
+}
+.m-card:hover,
+.ais-panel:hover,
+.m-stat:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow: 0 14px 32px -24px color-mix(in srgb, var(--text) 35%, transparent);
+}
+.m-card--interactive:hover,
+.dash-tool:hover { transform: translateY(-3px); }
+
+.m-page-header__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  letter-spacing: .025em;
+}
+.m-page-header__title { letter-spacing: -.035em; }
+
+.m-input,
+.m-field input,
+.m-field textarea,
+.m-field select {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.m-input:focus,
+.m-field input:focus,
+.m-field textarea:focus,
+.m-field select:focus {
+  background-color: var(--surface);
+}
+
+.m-nav__link { transition: color 160ms ease, background-color 160ms ease, transform 160ms ease; }
+.m-nav__link:hover { transform: translateX(2px); }
+[dir="rtl"] .m-nav__link:hover { transform: translateX(-2px); }
+.m-nav__link[aria-current="page"] { position: relative; }
+.m-nav__link[aria-current="page"]::before {
+  position: absolute;
+  inset-block: 9px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--sidebar-accent);
+  content: "";
+}
+
+.m-rail-create__icon {
+  background: var(--highlight-gradient) !important;
+  transition: transform 180ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease;
+}
+.m-rail-create:hover .m-rail-create__icon { transform: translateY(-2px) rotate(-4deg); }
+
+.m-badge { transition: transform 160ms ease, filter 160ms ease; }
+.m-badge:hover { transform: translateY(-1px); filter: saturate(1.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-page,
+  .m-page > *,
+  .m-page > .m-page-header,
+  .m-page > :not(.m-page-header) {
+    animation: none !important;
+  }
+  .m-btn, .m-btn::after, .m-nav__link, .m-rail-create__icon,
+  .m-card, .ais-panel, .dash-tool, .m-stat, .m-popover, .m-badge,
+  .m-input, .m-field input, .m-field textarea, .m-field select,
+  .dash-slideshow__btn, .dash-slideshow__dot, .ais-result-image {
+    transition: none !important;
+  }
+  .m-btn:hover:not(:disabled), .m-card--interactive:hover, .dash-tool:hover,
+  .m-nav__link:hover, .m-rail-create:hover .m-rail-create__icon, .m-badge:hover {
+    transform: none !important;
+  }
+}

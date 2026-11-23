@@ -29,6 +29,7 @@ const History = lazy(() => import('./pages/History'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Profile = lazy(() => import('./pages/Profile'));
 const AIResponder = lazy(() => import('./pages/AIResponder'));
+const AIImageStudio = lazy(() => import('./pages/AIImageStudio'));
 
 function ProtectedRoute({ children }) {
   // Ironclad: reject missing OR expired tokens. The backend still
@@ -195,6 +196,16 @@ function AppContent() {
               <ProtectedRoute>
                 <ErrorBoundary label="create" reloadTo="/create" showDetail>
                   <Create user={user} onLogout={handleLogout} />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/image-studio"
+            element={
+              <ProtectedRoute>
+                <ErrorBoundary label="AI Image Studio" reloadTo="/image-studio" showDetail>
+                  <AIImageStudio user={user} onLogout={handleLogout} />
                 </ErrorBoundary>
               </ProtectedRoute>
             }

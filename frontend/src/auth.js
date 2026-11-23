@@ -29,15 +29,16 @@ export function isAuthenticated() {
   return isLocalUiPreview() || isTokenValid(getToken());
 }
 
-// A loopback-only visual preview that lets UI work continue without a real
-// account or backend credentials. This can never enable on a deployed host.
+// An opt-in loopback-only visual preview that lets UI work continue without a
+// real account or backend credentials. Normal local development uses the
+// backend; preview mode must be explicitly enabled in this tab's session.
 export function isLocalUiPreview() {
   try {
     if (typeof window === 'undefined') return false;
     const isLoopback = window.location.hostname === 'localhost'
       || window.location.hostname === '127.0.0.1';
     if (!isLoopback) return false;
-    return isLoopback;
+    return window.sessionStorage.getItem('morrow_ui_preview') === 'true';
   } catch {
     return false;
   }

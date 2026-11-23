@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 import db
 import firebase_db
 from config import CORS_ORIGINS, SECRET_KEY, META_POLLING_ENABLED, META_POLL_INTERVAL
-from routers import auth, content, schedule, social, strategy, user, billing, responder, webhooks
+from routers import auth, content, schedule, social, strategy, user, billing, responder, webhooks, canva, image_studio
 from routers.schedule import scan_due_posts
 
 scheduler = AsyncIOScheduler()
@@ -112,6 +112,8 @@ app.include_router(billing.router)
 app.include_router(billing.admin_router)
 app.include_router(responder.router)
 app.include_router(webhooks.router)
+app.include_router(canva.router)
+app.include_router(image_studio.router)
 
 
 @app.get("/")

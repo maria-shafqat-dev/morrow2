@@ -825,6 +825,8 @@ html.lenis, html.lenis body { height: auto; }
 .btn-upload { display: inline-flex; align-items: center; gap: 0.4rem; }
 .media-preview { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; max-width: 300px; }
 .media-preview-img { width: 100%; display: block; max-height: 200px; object-fit: cover; }
+.canva-edit-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; padding-top: 0.75rem; }
+.canva-edit-note { margin: 0.5rem 0 0; color: var(--text-muted); font-size: 0.78rem; }
 .media-preview-video { width: 100%; display: block; max-height: 250px; background: var(--bg); border-radius: 8px; }
 .media-preview-generic { display: flex; align-items: center; gap: 0.5rem; padding: 1rem; background: var(--surface); color: var(--text-muted); font-size: 0.85rem; }
 
@@ -2061,13 +2063,21 @@ html.lenis, html.lenis body { height: auto; }
 }
 .guidebot-fab:hover { background: var(--highlight-hover); }
 .guidebot-fab:focus-visible { outline: none; box-shadow: var(--ring-offset); }
-.morrow-yellow-action,
 .morrow-yellow-action {
-  background: var(--highlight) !important;
+  background: var(--highlight-gradient) !important;
   border-color: var(--highlight) !important;
   color: var(--on-highlight) !important;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--highlight) 27%, transparent);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
-.morrow-yellow-action:hover:not(:disabled) { background: var(--highlight-hover) !important; border-color: var(--highlight-hover) !important; }
+.morrow-yellow-action:hover:not(:disabled) {
+  background: var(--highlight-gradient-hover) !important;
+  border-color: var(--highlight-hover) !important;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--highlight) 38%, transparent);
+  transform: translateY(-1px);
+}
+.morrow-yellow-action:active:not(:disabled) { transform: translateY(0); }
+.morrow-yellow-action:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .morrow-yellow-badge { background: var(--highlight) !important; color: var(--on-highlight) !important; }
 .guidebot-window {
   position: fixed; right: 1.4rem; bottom: 5.4rem; z-index: 1001;
