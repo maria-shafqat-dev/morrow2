@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import './styles/tokens.css'
 import './index.css'
 import './styles/motion.css'
+import './styles/polish.css'
 
 // Browser chrome colour follows the page background token.
 const themeColor = document.createElement('meta')

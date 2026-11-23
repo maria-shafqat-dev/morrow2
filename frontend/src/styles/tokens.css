@@ -11,7 +11,7 @@
   color-scheme: light;
 
   /* Surfaces */
-  --bg: #F8FAFC;
+  --bg: #F6F8FC;
   --surface: #FFFFFF;
   --surface-2: #F1F5F9;
   --border: #E2E8F0;
@@ -75,11 +75,11 @@
   --lh-body: 1.5;
 
   /* Shape and spacing */
-  --radius-card: 16px;
-  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-control: 11px;
   --radius-pill: 999px;
-  --card-padding: 28px;
-  --control-height: 40px;
+  --card-padding: 24px;
+  --control-height: 42px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -137,8 +137,9 @@
   --danger-text: color-mix(in srgb, var(--danger) 50%, var(--text));
 
   /* Effects */
-  --shadow-hover: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
-  --shadow-popover: 0 12px 32px color-mix(in srgb, var(--text) 14%, transparent);
+  --shadow-card: 0 2px 8px color-mix(in srgb, var(--text) 4%, transparent), 0 1px 2px color-mix(in srgb, var(--text) 3%, transparent);
+  --shadow-hover: 0 14px 32px -18px color-mix(in srgb, var(--text) 24%, transparent), 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--border));
+  --shadow-popover: 0 18px 48px -18px color-mix(in srgb, var(--text) 26%, transparent), 0 4px 12px color-mix(in srgb, var(--text) 8%, transparent);
   --ring: 0 0 0 2px var(--accent);
   --ring-offset: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-2);
   --scrim: color-mix(in srgb, var(--sidebar) 55%, transparent);

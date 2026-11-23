@@ -1,0 +1,133 @@
+/* Shared finishing pass for the Morrow workspace and legacy pages.
+   Keep colors token-driven so sections stay visually consistent. */
+
+html { scroll-padding-top: calc(var(--topbar-height) + 16px); }
+body { background-color: var(--bg); }
+
+.m-app {
+  background-image:
+    radial-gradient(ellipse at 76% -18%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42rem),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 34%, var(--bg)), var(--bg) 28rem);
+}
+
+.m-sidebar {
+  box-shadow: 10px 0 32px -26px color-mix(in srgb, var(--sidebar) 80%, transparent);
+}
+
+.m-topbar {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.m-page { padding-top: 36px; }
+.m-page-header { margin-bottom: 28px; }
+.m-page-header__title { font-size: clamp(1.7rem, 2.4vw, 2.1rem); }
+.m-page-header__subtitle { line-height: 1.65; }
+
+.m-card,
+.m-stat,
+.ais-panel,
+.dash-panel {
+  box-shadow: var(--shadow-card);
+}
+
+.m-card,
+.m-stat,
+.ais-panel,
+.dash-panel,
+.m-popover {
+  border-radius: var(--radius-card);
+}
+
+.m-card--interactive:hover { box-shadow: var(--shadow-hover); }
+
+.m-btn,
+.btn,
+button:not(.m-switch):not(.m-tabs button):not(.m-nav__link):not(.m-sidebar__collapse):not(.nav-menu-toggle) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-btn--secondary,
+.m-btn--ghost,
+.m-input,
+.m-field input,
+.m-field textarea,
+.m-field select,
+.btn-outline {
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease,
+    box-shadow 160ms ease, transform 160ms cubic-bezier(.2,.75,.25,1);
+}
+
+.m-btn--secondary:hover:not(:disabled),
+.btn-outline:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent-2) 25%, var(--border));
+  box-shadow: 0 5px 14px -12px color-mix(in srgb, var(--text) 35%, transparent);
+}
+
+.m-input,
+.m-field input,
+.m-field textarea,
+.m-field select {
+  border-color: color-mix(in srgb, var(--border) 84%, var(--text-soft));
+  background: color-mix(in srgb, var(--surface) 74%, var(--surface-2));
+}
+
+.m-input:hover:not(:disabled),
+.m-field input:hover:not(:disabled),
+.m-field textarea:hover:not(:disabled),
+.m-field select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent-2) 28%, var(--border));
+}
+
+.m-input:focus,
+.m-field input:focus,
+.m-field textarea:focus,
+.m-field select:focus {
+  border-color: var(--accent-2);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2) 13%, transparent);
+}
+
+.m-field__label { font-weight: 650; }
+
+.m-popover { box-shadow: var(--shadow-popover); }
+
+.m-app :is(a, button, input, textarea, select, [tabindex]):focus-visible,
+.app :is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+
+.m-app .m-btn:focus-visible,
+.m-app .m-nav__link:focus-visible,
+.m-app .m-sidebar__collapse:focus-visible,
+.m-app .m-switch:focus-visible,
+.m-app .m-tabs button:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-offset);
+}
+
+.m-app :is(table) { border-collapse: separate; border-spacing: 0; }
+.m-app :is(th) { color: var(--text-muted); font-size: var(--fs-meta); font-weight: 650; }
+.m-app :is(td, th) { border-bottom: 1px solid var(--border); }
+
+::selection { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); color: var(--text); }
+
+@media (max-width: 767px) {
+  .m-page { padding-top: 24px; }
+  .m-page-header { gap: 12px; margin-bottom: 20px; }
+  .m-page-header__title { font-size: clamp(1.55rem, 7vw, 1.9rem); }
+  .m-card { padding: 20px; }
+  .m-card--flush { padding: 0; }
+  .m-topbar { min-height: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .m-btn--secondary,
+  .m-btn--ghost,
+  .m-input,
+  .m-field input,
+  .m-field textarea,
+  .m-field select,
+  .btn-outline { transition: none; }
+}
