@@ -73,6 +73,27 @@ async def _live_search_competitors(topic: str, platforms, location: str = ""):
     return flat, grouped, {"provider": "tavily", "platforms": active, "total_raw_results": sum(len(b) for b in buckets)}
 
 
+async def _live_search_user_accounts(social_accounts: dict, platforms, location: str = ""):
+    """Find publicly indexed material for supplied account refs; never claims analytics."""
+    refs = {p: social_accounts.get(p) for p in platforms if social_accounts.get(p)}
+    if not refs:
+        return []
+    import asyncio  # noqa: E402
+    results = await asyncio.gather(*[
+        _tavily_search_platform(f'"{reference}"', platform, location)
+        for platform, reference in refs.items()
+    ], return_exceptions=True)
+    found = []
+    for platform, bucket in zip(refs, results):
+        if isinstance(bucket, Exception):
+            logger.info("Public account search skipped for %s: %s", platform, bucket)
+            continue
+        for item in bucket or []:
+            if isinstance(item, dict):
+                found.append({**item, "platform": platform})
+    return found
+
+
 def _build_strategy_prompt(topic, flat_competitors, user_content, language=""):
     lang_rule = _language_rule(language)
 
@@ -316,9 +337,21 @@ def _build_market_prompt(profile: dict, flat_competitors: list, language: str = 
         f'- Business type: {profile.get("business_type") or "(not provided)"}\n'
         f'- Core offerings: {profile.get("offerings") or "(not provided)"}\n'
         f'- Geographic market: {location or "(worldwide)"}\n\n'
+        f'- Brand voice: {profile.get("brand_voice") or "(not provided)"}\n'
+        f'- Marketing objective: {profile.get("marketing_goal") or "brand awareness"}\n'
+        f'- Plan duration: {profile.get("plan_weeks") or 4} weeks\n\n'
+        f'- User-provided public social account references: {json.dumps(profile.get("social_accounts") or {}, ensure_ascii=False)}\n\n'
+        "PUBLIC RESULTS FOR THE USER'S ACCOUNTS (may be empty; use only visible content as qualitative context):\n"
+        + "\n".join(
+            f'{i + 1}. [{item.get("platform")}] "{item.get("title") or ""}" | snippet: {item.get("snippet") or "(no snippet)"} | url: {item.get("url") or ""}'
+            for i, item in enumerate(profile.get("social_content") or [])
+        )
+        + "\n\n"
         f"REAL RESULTS FOUND (from live web search):\n{listing}\n\n"
-        "TASK: Produce a data-driven market intelligence brief + a per-platform outpace plan that lets the user "
-        "win this LOCAL market with THEIR exact brand profile.\n\n"
+        "TASK: Produce a market intelligence brief and practical, objective-led social marketing plan. "
+        "Reflect the user's brand voice in the recommended messaging. If search returns public content for one of the user's "
+        "own account references, use only the visible content as qualitative context; never infer reach, engagement, audience size, "
+        "or account performance from a profile URL or handle.\n\n"
     )
 
     schema = '''Return STRICT JSON only (no markdown, no code fences, no commentary). Match this exact schema:
@@ -345,6 +378,16 @@ def _build_market_prompt(profile: dict, flat_competitors: list, language: str = 
   },
   "quick_wins": [
     "3-5 immediate, executable moves (max 1 sentence each)"
+  ],
+  "marketing_plan": {
+    "summary": "A concise description of the plan and how it serves the objective",
+    "content_pillars": ["3-5 audience-relevant content themes"],
+    "weekly_plan": [
+      {"week": "Week 1", "focus": "one clear focus", "actions": ["specific actions for the selected platforms"], "success_metric": "a measurable outcome the user can track manually"}
+    ]
+  },
+  "trend_signals": [
+    {"signal": "a trend or market signal", "evidence": "what the live result actually indicates", "published_date": "the source published date or unknown", "source_url": "exact URL from the live results", "brand_fit": "why this matters to the user's brand", "action": "a practical way to respond"}
   ]
 }'''
 
@@ -354,6 +397,10 @@ RULES:
 - Choose the single strongest / most relevant real competitor per platform. If no real result exists for a platform from the search, use the closest real result found and be explicit that it is the most relevant one found.
 - Every tactical and positioning bullet must be tied to the user's brand profile (niche/audience/offerings) AND their location, never generic boilerplate.
 - platform_tactics must contain all three keys (facebook, instagram, linkedin) even if a platform has no results.
+- weekly_plan MUST contain exactly {profile.get('plan_weeks') or 4} entries. Every action must be achievable by a small business and aligned to the selected marketing objective.
+- trend_signals must only describe evidence in the live results above. Copy source_url exactly from a result; never invent a URL, publication date, popularity claim, statistic, or trend. Use an empty trend_signals list when the sources do not support a trend.
+- success_metric is a suggested measure, not a reported result. Do not claim access to the user's social analytics.
+- Keep all recommendations aligned with the user's brand voice and objective.
 - Never invent JSON keys outside this schema. Never wrap the response in markdown.'''
 
     return header + schema + rules
@@ -426,6 +473,10 @@ async def competitor_insights(
     topic: str = Form(""),
     platforms: str = Form('["linkedin","instagram","facebook"]'),
     language: str = Form(""),
+    brand_voice: str = Form(""),
+    marketing_goal: str = Form("brand_awareness"),
+    plan_weeks: int = Form(4),
+    social_accounts: str = Form("{}"),
 ):
     started = time.time()
     print(
@@ -441,6 +492,25 @@ async def competitor_insights(
     limits.validate_input_len(target_audience, "Target audience")
     limits.validate_input_len(topic, "Topic")
     limits.validate_input_len(location, "Location")
+    limits.validate_input_len(brand_voice, "Brand voice")
+    limits.validate_input_len(marketing_goal, "Marketing objective")
+    if plan_weeks not in (4, 8, 12):
+        raise HTTPException(status_code=400, detail="Plan length must be 4, 8, or 12 weeks.")
+    if marketing_goal not in ("brand_awareness", "engagement", "leads", "sales", "community"):
+        raise HTTPException(status_code=400, detail="Choose a supported marketing objective.")
+
+    try:
+        account_refs = json.loads(social_accounts) if social_accounts else {}
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="social_accounts must be a JSON object.")
+    if not isinstance(account_refs, dict):
+        raise HTTPException(status_code=400, detail="social_accounts must be a JSON object.")
+    allowed_accounts = ("facebook", "instagram", "linkedin", "tiktok")
+    account_refs = {
+        platform: str(account_refs.get(platform) or "").strip()[:300]
+        for platform in allowed_accounts
+        if str(account_refs.get(platform) or "").strip()
+    }
 
     profile = {
         "niche": brand_niche.strip(),
@@ -448,6 +518,10 @@ async def competitor_insights(
         "business_type": business_type.strip(),
         "offerings": core_offerings.strip(),
         "location": location.strip(),
+        "brand_voice": brand_voice.strip(),
+        "marketing_goal": marketing_goal,
+        "plan_weeks": plan_weeks,
+        "social_accounts": account_refs,
     }
 
     try:
@@ -459,7 +533,7 @@ async def competitor_insights(
         raise HTTPException(status_code=400, detail="No supported platforms selected. Use linkedin, instagram, facebook.")
 
     cache_key = limits.make_cache_key(
-        ["market", brand_niche.strip(), topic.strip(), location.strip(), sorted(active), language]
+        ["market", brand_niche.strip(), target_audience.strip(), business_type.strip(), core_offerings.strip(), location.strip(), topic.strip(), brand_voice.strip(), marketing_goal, plan_weeks, account_refs, sorted(active), language]
     )
     cached = await limits.get_cached_result(cache_key)
     if cached:
@@ -494,7 +568,10 @@ async def competitor_insights(
         if not query or len(query) < 3:
             raise HTTPException(status_code=400, detail="Provide a topic or a richer brand niche so market search can run.")
 
-    flat, grouped, search_meta = await _live_search_competitors(query, platform_list, location=location)
+    flat, grouped, search_meta = await _live_search_competitors(query, active, location=location)
+    social_content = await _live_search_user_accounts(account_refs, active, location=location)
+    profile["social_content"] = social_content
+    search_meta["public_account_results"] = len(social_content)
     analysis, model = await _analyze_market(profile, flat, language)
 
     # Hard guarantee: exactly 3 competitor profiles, one per platform.
@@ -509,6 +586,24 @@ async def competitor_insights(
     ordered = [by_platform.get(p) for p in ("linkedin", "instagram", "facebook")]
     leaders = [l for l in ordered if l is not None]
 
+    # Only return trend signals that cite an exact URL from this live search.
+    # A model suggestion without a source is useful as an idea, but must not be
+    # presented as a current market trend.
+    live_sources = {item.get("url"): item for item in flat if item.get("url")}
+    trend_signals = []
+    for signal in analysis.get("trend_signals", []) or []:
+        if not isinstance(signal, dict):
+            continue
+        source_url = signal.get("source_url")
+        source = live_sources.get(source_url)
+        if not source:
+            continue
+        trend_signals.append({
+            **signal,
+            "source_url": source_url,
+            "published_date": source.get("published_date") or "unknown",
+        })
+
     result = {
         "brand_profile": profile,
         "query": query,
@@ -519,6 +614,10 @@ async def competitor_insights(
             "facebook": [], "instagram": [], "linkedin": [],
         }),
         "quick_wins": analysis.get("quick_wins", []),
+        "marketing_plan": analysis.get("marketing_plan", {}),
+        "trend_signals": trend_signals,
+        "marketing_goal": marketing_goal,
+        "plan_weeks": plan_weeks,
         "providers": {"search": "tavily", "analysis": {"provider": "gemini", "model": model}},
         "search_meta": search_meta,
         "generated_at": time.time(),

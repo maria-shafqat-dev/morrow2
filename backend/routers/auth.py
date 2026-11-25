@@ -43,7 +43,9 @@ def _public(user: dict) -> dict:
     return {
         "id": user["id"],
         "username": user.get("username", ""),
+        "display_name": user.get("display_name") or user.get("username", ""),
         "email": user.get("email", ""),
+        "avatar_url": user.get("avatar_url") or "",
         "created_at": created.isoformat() if created else None,
         "plan": sub["plan"],
         "subscribed": sub["subscribed"],
@@ -63,6 +65,7 @@ def _public(user: dict) -> dict:
             "bio": profile.get("bio", ""),
             "website": profile.get("website", ""),
             "location": profile.get("location", ""),
+            "social_accounts": profile.get("social_accounts") or {},
         },
     }
 

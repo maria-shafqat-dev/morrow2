@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import re
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
@@ -22,6 +25,8 @@ from usage import record_usage
 
 router = APIRouter(prefix="/api/image-studio", tags=["image-studio"])
 UPLOAD_DIR = Path(__file__).resolve().parent.parent / "static" / "uploads"
+IMAGE_LIBRARY_DIR = UPLOAD_DIR / "image-library"
+IMAGE_LIBRARY_DIR.mkdir(parents=True, exist_ok=True)
 MAX_LOGO_BYTES = 5 * 1024 * 1024
 MAX_PROMPT_LENGTH = 3000
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -64,6 +69,69 @@ def _profile_response(request: Request, profile: dict) -> dict:
         "colors": profile.get("colors") or ["#6D5DFC", "#49C6B5", "#F4C84A"],
         "logo_url": _logo_url(request, profile.get("logo_filename")),
     }
+
+
+def _image_folder(user_id: str) -> str:
+    return hashlib.sha256(user_id.encode("utf-8")).hexdigest()[:24]
+
+
+def _image_file(user_id: str, image_id: str) -> Path:
+    if not re.fullmatch(r"[a-f0-9]{32}", image_id or ""):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return IMAGE_LIBRARY_DIR / _image_folder(user_id) / f"{image_id}.png"
+
+
+async def _owned_image(user: dict, image_id: str) -> dict:
+    if not re.fullmatch(r"[a-f0-9]{32}", image_id or ""):
+        raise HTTPException(status_code=404, detail="Image not found.")
+    record = await firebase_db.get_by_id(firebase_db.image_studio_images, image_id)
+    if not record or record.get("user_id") != user["id"]:
+        raise HTTPException(status_code=404, detail="Image not found.")
+    return record
+
+
+@router.get("/images")
+async def list_generated_images(request: Request, user: dict = Depends(get_current_user)):
+    query = (
+        firebase_db.image_studio_images
+        .where(filter=firebase_db.FieldFilter("user_id", "==", user["id"]))
+        .order_by("created_at", direction=firebase_db.DESCENDING)
+        .limit(100)
+    )
+    records = await firebase_db.fetch(query)
+    images = []
+    for record in records:
+        image_id = record.get("id", "")
+        if not re.fullmatch(r"[a-f0-9]{32}", image_id):
+            continue
+        created_at = record.get("created_at")
+        images.append({
+            "id": image_id,
+            "prompt": record.get("prompt", ""),
+            "provider": record.get("provider", ""),
+            "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else created_at,
+            "url": f"{str(request.base_url).rstrip('/')}/uploads/image-library/{_image_folder(user['id'])}/{image_id}.png",
+        })
+    return {"images": images, "count": len(images)}
+
+
+@router.get("/images/{image_id}/file")
+async def get_generated_image_file(image_id: str, user: dict = Depends(get_current_user)):
+    await _owned_image(user, image_id)
+    path = _image_file(user["id"], image_id)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="The saved image file is missing.")
+    return FileResponse(path, media_type="image/png", filename=f"morrow-{image_id}.png")
+
+
+@router.delete("/images/{image_id}")
+async def delete_generated_image(image_id: str, user: dict = Depends(get_current_user)):
+    await _owned_image(user, image_id)
+    path = _image_file(user["id"], image_id)
+    if path.is_file():
+        path.unlink()
+    await firebase_db.image_studio_images.document(image_id).delete()
+    return {"message": "Image deleted from your library.", "id": image_id}
 
 
 @router.get("/providers")
@@ -257,6 +325,7 @@ def _normalize_png(image_bytes: bytes) -> bytes:
 
 @router.post("/generate")
 async def generate_branded_image(
+    request: Request,
     prompt: str = Form(..., max_length=MAX_PROMPT_LENGTH),
     provider: str = Form("pollinations"),
     user: dict = Depends(require_token),
@@ -298,9 +367,33 @@ async def generate_branded_image(
     image_bytes = _with_logo(_normalize_png(image_bytes), logo_bytes)
     await limits.consume(user, "images", 1, action="image_generation", endpoint="POST /api/image-studio/generate")
     await deduct_token(user)
+    image_id = uuid.uuid4().hex
+    folder = _image_folder(user["id"])
+    image_dir = IMAGE_LIBRARY_DIR / folder
+    image_dir.mkdir(parents=True, exist_ok=True)
+    image_path = _image_file(user["id"], image_id)
+    created_at = utc_now()
+    try:
+        image_path.write_bytes(image_bytes)
+        await firebase_db.image_studio_images.document(image_id).set({
+            "user_id": user["id"],
+            "prompt": prompt.strip(),
+            "provider": provider,
+            "created_at": created_at,
+            "filename": f"{image_id}.png",
+        })
+    except Exception as exc:
+        image_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail="The image was generated, but it could not be saved to your Image Library. Try again.") from exc
     await record_usage(user, "image_generation", "Generated a branded image", f"{provider} · {prompt.strip()[:90]}")
+    image_url = f"{str(request.base_url).rstrip('/')}/uploads/image-library/{folder}/{image_id}.png"
     return Response(
         content=image_bytes,
-        media_type="image/png" if logo_bytes or mime_type == "image/png" else mime_type,
-        headers={"Content-Disposition": 'inline; filename="morrow-branded-image.png"', "X-Image-Provider": provider},
+        media_type="image/png",
+        headers={
+            "Content-Disposition": 'inline; filename="morrow-branded-image.png"',
+            "X-Image-Provider": provider,
+            "X-Image-Id": image_id,
+            "X-Image-Url": image_url,
+        },
     )

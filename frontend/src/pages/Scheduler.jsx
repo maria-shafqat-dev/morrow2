@@ -6,12 +6,13 @@ import { ensureToken } from '../api/tokens';
 import { useLanguage } from '../i18n/LanguageContext';
 import WorkspaceShell from '../components/WorkspaceShell';
 import CropModal from '../components/CropModal';
+import { PlatformIcon } from '../components/ui/PlatformTile';
 import { isLocalUiPreview } from '../auth';
 
 const PLATFORMS = [
-  { value: 'facebook', label: 'Facebook', icon: 'f', color: 'var(--platform-facebook)' },
-  { value: 'linkedin', label: 'LinkedIn', icon: 'in', color: 'var(--platform-linkedin)' },
-  { value: 'instagram', label: 'Instagram', icon: 'ig', color: 'var(--platform-instagram)' },
+  { value: 'facebook', label: 'Facebook', color: 'var(--platform-facebook)' },
+  { value: 'linkedin', label: 'LinkedIn', color: 'var(--platform-linkedin)' },
+  { value: 'instagram', label: 'Instagram', color: 'var(--platform-instagram)' },
 ];
 
 const WEEKDAYS = ['weekdayMon', 'weekdayTue', 'weekdayWed', 'weekdayThu', 'weekdayFri', 'weekdaySat', 'weekdaySun'];
@@ -427,7 +428,7 @@ function Scheduler({ user, onLogout }) {
                       onClick={() => togglePlatform(p.value)}
                     >
                       <span className="platform-btn-icon" style={{ background: p.color }}>
-                        {p.icon}
+                        <PlatformIcon platform={p.value} aria-hidden="true" />
                       </span>
                       <span className="platform-btn-name">{p.label}</span>
                       <span className={`connected-dot ${isConnected ? 'on' : ''}`} />

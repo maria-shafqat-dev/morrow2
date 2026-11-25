@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath $envFile)) {
 }
 $envValues = @{}
 foreach ($line in Get-Content -LiteralPath $envFile) {
-    if ($line -match '^\s*(APP_BASE_URL|API_BASE_URL|FRONTEND_URL|CANVA_REDIRECT_URI|CANVA_SCOPES)\s*=\s*(.*?)\s*$') {
+    if ($line -match '^\s*(APP_BASE_URL|API_BASE_URL|FRONTEND_URL|CANVA_REDIRECT_URI|CANVA_SCOPES|LINKEDIN_REDIRECT_URI)\s*=\s*(.*?)\s*$') {
         $envValues[$Matches[1]] = $Matches[2].Trim('"', "'")
     }
 }
@@ -28,7 +28,7 @@ if (-not $envValues.ContainsKey("APP_BASE_URL") -or -not $envValues.ContainsKey(
 if (-not $envValues.ContainsKey("FRONTEND_URL") -or -not $envValues["FRONTEND_URL"]) {
     $envValues["FRONTEND_URL"] = $envValues["APP_BASE_URL"]
 }
-foreach ($name in @("APP_BASE_URL", "API_BASE_URL", "FRONTEND_URL", "CANVA_REDIRECT_URI", "CANVA_SCOPES")) {
+foreach ($name in @("APP_BASE_URL", "API_BASE_URL", "FRONTEND_URL", "CANVA_REDIRECT_URI", "CANVA_SCOPES", "LINKEDIN_REDIRECT_URI")) {
     if ($envValues.ContainsKey($name)) { [Environment]::SetEnvironmentVariable($name, $envValues[$name], "Process") }
 }
 
@@ -79,6 +79,15 @@ if ($canvaRoutes.Count -lt 4) {
 $imageStudioRoutes = @($schema.paths.PSObject.Properties.Name | Where-Object { $_ -like "/api/image-studio/*" })
 if ($imageStudioRoutes.Count -lt 4) {
     throw "A backend answered health checks, but this restart did not register Image Studio routes. The expected Morrow process may not own port $port. Check the listener with: netstat -ano | findstr :$port. Startup logs: $stdout and $stderr"
+}
+$requiredImageLibraryRoutes = @(
+    "/api/image-studio/images",
+    "/api/image-studio/images/{image_id}/file",
+    "/api/image-studio/images/{image_id}"
+)
+$missingImageLibraryRoutes = @($requiredImageLibraryRoutes | Where-Object { $_ -notin $schema.paths.PSObject.Properties.Name })
+if ($missingImageLibraryRoutes.Count -gt 0) {
+    throw "Port $port is still serving a Morrow backend without the Image Library routes ($($missingImageLibraryRoutes -join ', ')). Stop the stale process listening on port $port, then rerun this script."
 }
 
 # A health check alone can accidentally pass against a stale backend that was

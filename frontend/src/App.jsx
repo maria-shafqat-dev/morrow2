@@ -28,8 +28,10 @@ const Calendar = lazy(() => import('./pages/Calendar'));
 const History = lazy(() => import('./pages/History'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Profile = lazy(() => import('./pages/Profile'));
+const BusinessProfilePage = lazy(() => import('./pages/BusinessProfilePage'));
 const AIResponder = lazy(() => import('./pages/AIResponder'));
 const AIImageStudio = lazy(() => import('./pages/AIImageStudio'));
+const Marketing = lazy(() => import('./pages/Marketing'));
 
 function ProtectedRoute({ children }) {
   // Ironclad: reject missing OR expired tokens. The backend still
@@ -95,6 +97,19 @@ function AppContent() {
     };
     window.addEventListener('brandora:tokens-updated', onTokensUpdated);
     return () => window.removeEventListener('brandora:tokens-updated', onTokensUpdated);
+  }, []);
+
+  useEffect(() => {
+    const onUserUpdated = (event) => {
+      if (!event.detail || typeof event.detail !== 'object') return;
+      setUser((current) => {
+        const next = { ...(current || {}), ...event.detail };
+        try { localStorage.setItem('brandora_user', JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+    };
+    window.addEventListener('brandora:user-updated', onUserUpdated);
+    return () => window.removeEventListener('brandora:user-updated', onUserUpdated);
   }, []);
 
   // On load, sync the stored profile against /auth/me so free_tokens / plan are
@@ -210,6 +225,16 @@ function AppContent() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/marketing"
+            element={
+              <ProtectedRoute>
+                <ErrorBoundary label="Marketing" reloadTo="/marketing" showDetail>
+                  <Marketing user={user} onLogout={handleLogout} />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            }
+          />
           <Route path="/studio" element={<Navigate to="/create" replace />} />
           <Route
             path="/channels"
@@ -248,6 +273,16 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <Profile user={user} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/business-profile"
+            element={
+              <ProtectedRoute>
+                <ErrorBoundary label="Business Profile" reloadTo="/business-profile" showDetail>
+                  <BusinessProfilePage user={user} onLogout={handleLogout} />
+                </ErrorBoundary>
               </ProtectedRoute>
             }
           />

@@ -41,9 +41,16 @@ class UserProfileUpdate(BaseModel):
     business_name: constr(strip_whitespace=True, max_length=120) = ""
     business_type: constr(strip_whitespace=True, max_length=80) = ""
     industry: constr(strip_whitespace=True, max_length=80) = ""
-    bio: constr(strip_whitespace=True, max_length=300) = ""
+    bio: constr(strip_whitespace=True, max_length=1000) = ""
     website: constr(strip_whitespace=True, max_length=200) = ""
     location: constr(strip_whitespace=True, max_length=100) = ""
+    social_accounts: dict[str, constr(strip_whitespace=True, max_length=300)] = Field(default_factory=dict)
+
+
+class UserAccountUpdate(BaseModel):
+    display_name: constr(strip_whitespace=True, min_length=1, max_length=80)
+    avatar_data_url: Optional[constr(max_length=220_000)] = None
+    remove_avatar: bool = False
 
 
 # ---------------------------------------------------------------------------

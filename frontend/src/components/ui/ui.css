@@ -30,11 +30,19 @@
 .m-btn:disabled,
 .m-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
-.m-btn--primary { background: var(--accent); color: var(--on-accent); }
-.m-btn--primary:hover:not(:disabled) { background: var(--accent-hover); }
+.m-btn--primary {
+  border-color: color-mix(in srgb, var(--highlight) 72%, var(--border));
+  background: var(--highlight-gradient);
+  color: var(--on-highlight);
+  box-shadow: 0 5px 14px -9px color-mix(in srgb, var(--highlight) 82%, var(--text));
+}
+.m-btn--primary:hover:not(:disabled) {
+  background: var(--highlight-gradient-hover);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--highlight) 86%, var(--text));
+}
 
-.m-btn--cta { background: var(--cta); color: var(--on-cta); font-weight: 700; }
-.m-btn--cta:hover:not(:disabled) { background: var(--cta-hover); }
+.m-btn--cta { background: var(--highlight-gradient); color: var(--on-highlight); font-weight: 700; }
+.m-btn--cta:hover:not(:disabled) { background: var(--highlight-gradient-hover); }
 
 .m-btn--secondary { background: var(--surface); border-color: var(--border); color: var(--text); }
 .m-btn--secondary:hover:not(:disabled) { background: var(--surface-2); }
@@ -245,14 +253,15 @@ textarea.m-input { min-height: 96px; padding: 10px var(--space-3); line-height: 
   flex: 0 0 auto;
   place-items: center;
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--tile, var(--text-muted)) 14%, var(--surface));
-  color: var(--text);
+  background: color-mix(in srgb, var(--tile, var(--text-muted)) 12%, var(--surface));
+  color: var(--tile, var(--text-muted));
   font-weight: var(--fw-strong);
   letter-spacing: 0.02em;
 }
+.m-platform__icon { width: 58%; height: 58%; }
 .m-platform--md { width: 36px; height: 36px; font-size: var(--fs-meta); }
 .m-platform--sm { width: 28px; height: 28px; border-radius: 6px; font-size: var(--fs-meta); letter-spacing: 0; }
-.m-platform--instagram { --tile: var(--platform-instagram); }
+.m-platform--instagram { --tile: var(--platform-instagram); background: var(--platform-instagram-gradient); color: var(--surface); }
 .m-platform--facebook { --tile: var(--platform-facebook); }
 .m-platform--linkedin { --tile: var(--platform-linkedin); }
 .m-platform--tiktok { --tile: var(--platform-tiktok); }

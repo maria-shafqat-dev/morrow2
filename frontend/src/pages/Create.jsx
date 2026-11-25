@@ -36,7 +36,7 @@ export default function Create({ user, onLogout }) {
     <WorkspaceShell user={user} onLogout={onLogout} active="create">
       <div className="m-page create-page">
         <div className="create-page__content">
-          <ContentGenerator accounts={accounts} />
+          <ContentGenerator accounts={accounts} accountsLoading={loading} user={user} />
         </div>
       </div>
     </WorkspaceShell>

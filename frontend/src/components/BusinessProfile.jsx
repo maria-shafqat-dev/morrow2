@@ -2,26 +2,37 @@ import { useEffect, useState } from 'react';
 import { Check, Pencil, Save, Users, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import api from '../api/axios';
+import api, { extractApiError } from '../api/axios';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const EMPTY_PROFILE = { business_name: '', business_type: '', industry: '', bio: '', website: '', location: '' };
+const EMPTY_PROFILE = { business_name: '', business_type: '', industry: '', bio: '', website: '', location: '', social_accounts: { facebook: '', instagram: '', linkedin: '', tiktok: '' } };
 const PLATFORM_ICONS = { facebook: <FaFacebookF />, linkedin: <FaLinkedinIn />, instagram: <FaInstagram />, tiktok: <FaTiktok /> };
+const PLATFORM_LABELS = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', tiktok: 'TikTok' };
+
+function profileSaveError(error, fallback) {
+  const detail = error?.response?.data?.detail;
+  if (Array.isArray(detail) && detail[0]?.msg) {
+    const field = detail[0].loc?.at(-1);
+    return field ? `${String(field).replaceAll('_', ' ')}: ${detail[0].msg}` : detail[0].msg;
+  }
+  return extractApiError(error, fallback);
+}
 
 export default function BusinessProfile({ user, accounts = [], onProfileSaved, onAccountsChanged }) {
   const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [profile, setProfile] = useState({ ...EMPTY_PROFILE, ...(user?.profile || {}) });
+  const [profile, setProfile] = useState({ ...EMPTY_PROFILE, ...(user?.profile || {}), social_accounts: { ...EMPTY_PROFILE.social_accounts, ...(user?.profile?.social_accounts || {}) } });
   const [draft, setDraft] = useState(profile);
 
   useEffect(() => {
-    const next = { ...EMPTY_PROFILE, ...(user?.profile || {}) };
+    const next = { ...EMPTY_PROFILE, ...(user?.profile || {}), social_accounts: { ...EMPTY_PROFILE.social_accounts, ...(user?.profile?.social_accounts || {}) } };
     setProfile(next);
     if (!editing) setDraft(next);
   }, [user?.profile, editing]);
 
   const setField = (field) => (event) => setDraft((current) => ({ ...current, [field]: event.target.value }));
+  const setSocialAccount = (platform) => (event) => setDraft((current) => ({ ...current, social_accounts: { ...(current.social_accounts || {}), [platform]: event.target.value } }));
   const startEditing = () => { setDraft(profile); setEditing(true); };
   const cancelEditing = () => { setDraft(profile); setEditing(false); };
 
@@ -57,9 +68,10 @@ export default function BusinessProfile({ user, accounts = [], onProfileSaved, o
       setDraft(next);
       setEditing(false);
       onProfileSaved?.(next);
+      window.dispatchEvent(new CustomEvent('brandora:user-updated', { detail: { profile: next } }));
       toast.success(t('profile.saved'));
     } catch (error) {
-      toast.error(error.response?.data?.detail || t('profile.saveError'));
+      toast.error(profileSaveError(error, t('profile.saveError')));
     } finally {
       setSaving(false);
     }
@@ -84,6 +96,7 @@ export default function BusinessProfile({ user, accounts = [], onProfileSaved, o
             <div><span>{t('profile.email')}</span><strong>{user?.email || t('profile.notAvailable')}</strong></div>
             <div><span>{t('profile.website')}</span><strong>{profile.website || t('profile.notAdded')}</strong></div>
           </div>
+          {Object.values(profile.social_accounts || {}).some(Boolean) && <div className="business-profile-socials"><span>PUBLIC SOCIAL PROFILES</span><div>{Object.entries(profile.social_accounts || {}).filter(([, value]) => value).map(([platform, value]) => <div key={platform}><b>{PLATFORM_LABELS[platform] || platform}</b><span>{value}</span></div>)}</div></div>}
           <div className="profile-channels"><div className="profile-subheading"><span>{t('profile.connectedChannels')}</span><strong>{connected.length}/{accounts.length}</strong></div><div className="profile-channel-list">{accounts.length === 0 ? <span className="profile-muted">{t('profile.channelsLoading')}</span> : accounts.map((account) => <div className={`profile-channel ${account.connected ? 'connected' : ''}`} key={account.platform}><span className={`profile-channel-icon ${account.platform}`}>{PLATFORM_ICONS[account.platform] || <Users size={16} />}</span><span>{account.account_name || account.platform}</span>{account.connected ? <><Check size={15} /><button type="button" className="profile-channel-action disconnect" onClick={() => handleDisconnect(account.platform)}>{t('profile.disconnect')}</button></> : <button type="button" className="profile-channel-action" onClick={() => handleConnect(account.platform)}>{t('profile.connect')}</button>}</div>)}</div></div>
         </div>
       ) : (
@@ -94,7 +107,12 @@ export default function BusinessProfile({ user, accounts = [], onProfileSaved, o
             <label>{t('profile.industry')}<input value={draft.industry} onChange={setField('industry')} placeholder={t('profile.industryPlaceholder')} /></label>
             <label>{t('profile.location')}<input value={draft.location} onChange={setField('location')} placeholder={t('profile.locationPlaceholder')} /></label>
             <label>{t('profile.website')}<input type="url" value={draft.website} onChange={setField('website')} placeholder={t('profile.websitePlaceholder')} /></label>
-            <label className="profile-form-wide">{t('profile.bio')}<textarea rows="3" value={draft.bio} onChange={setField('bio')} placeholder={t('profile.bioPlaceholder')} /></label>
+            <label className="profile-form-wide">{t('profile.bio')}<textarea rows="3" maxLength={1000} value={draft.bio} onChange={setField('bio')} placeholder={t('profile.bioPlaceholder')} /><small>{(draft.bio || '').length}/1,000 characters</small></label>
+          </div>
+          <div className="profile-social-editor">
+            <div><h4>Social account references</h4><p>Add a public profile URL or account name such as <b>@yourbrand</b>. Morrow will use these as context during marketing research.</p></div>
+            <div className="profile-form-grid profile-social-grid">{['instagram', 'facebook', 'linkedin', 'tiktok'].map((platform) => <label key={platform}>{PLATFORM_LABELS[platform]}<input maxLength={300} value={draft.social_accounts?.[platform] || ''} onChange={setSocialAccount(platform)} placeholder={platform === 'linkedin' ? 'https://linkedin.com/company/yourbrand' : `https://${platform}.com/yourbrand or @yourbrand`} /></label>)}</div>
+            <small>Account references help personalize research. They do not grant access to private posts or performance analytics. Current live account search supports Facebook, Instagram, and LinkedIn; TikTok is saved for future support.</small>
           </div>
           <div className="profile-form-actions"><span>{t('profile.connectedChannelsHint')}</span><button className="btn btn-primary" disabled={saving}>{saving ? t('profile.saving') : <><Save size={16} /> {t('profile.save')}</>}</button></div>
         </form>

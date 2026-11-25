@@ -117,6 +117,7 @@ analysis_cache = db.collection("analysis_cache")
 oauth_states = db.collection("oauth_states")
 canva_connections = db.collection("canva_connections")
 image_studio_profiles = db.collection("image_studio_profiles")
+image_studio_images = db.collection("image_studio_images")
 
 # Auto-Responder
 brand_personas = db.collection("brand_personas")      # one rule set per user

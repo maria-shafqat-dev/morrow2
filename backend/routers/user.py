@@ -3,6 +3,10 @@
 History exclusively tracks product usage: AI images, competitive analyses,
 AI captions, scheduled posts. Auth events are never recorded.
 """
+import base64
+import binascii
+import re
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import jwt
@@ -11,7 +15,7 @@ from pydantic import BaseModel
 import firebase_db
 from firebase_db import FieldFilter
 from config import SECRET_KEY, ALGORITHM
-from models import UserProfileUpdate
+from models import UserAccountUpdate, UserProfileUpdate
 
 router = APIRouter(prefix="/api/user", tags=["user"])
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -50,7 +54,29 @@ def _profile(user):
         "bio": profile.get("bio", ""),
         "website": profile.get("website", ""),
         "location": profile.get("location", ""),
+        "social_accounts": profile.get("social_accounts") or {},
     }
+
+
+def _validated_avatar(data_url: str) -> str:
+    match = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})", data_url or "")
+    if not match:
+        raise HTTPException(status_code=400, detail="Choose a JPG, PNG, or WebP profile photo.")
+    mime, encoded = match.groups()
+    try:
+        image = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="The profile photo could not be read.")
+    if len(image) > 160 * 1024:
+        raise HTTPException(status_code=413, detail="Profile photos must be 160 KB or smaller.")
+    valid_signature = (
+        image.startswith(b"\xff\xd8\xff") if mime == "jpeg"
+        else image.startswith(b"\x89PNG\r\n\x1a\n") if mime == "png"
+        else image.startswith(b"RIFF") and image[8:12] == b"WEBP"
+    )
+    if not valid_signature:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image.")
+    return data_url
 
 
 @router.get("/me")
@@ -58,11 +84,28 @@ async def me(user=Depends(get_current_user)):
     return {
         "id": user["id"],
         "username": user.get("username", ""),
+        "display_name": user.get("display_name") or user.get("username", ""),
         "email": user.get("email", ""),
+        "avatar_url": user.get("avatar_url") or "",
         "created_at": _iso_utc(user.get("created_at")),
         "free_tokens": int(user.get("free_tokens", 0)),
         "is_pro": bool(user.get("subscribed")),
         "profile": _profile(user),
+    }
+
+
+@router.patch("/account")
+async def update_account(payload: UserAccountUpdate, user=Depends(get_current_user)):
+    updates = {"display_name": payload.display_name}
+    if payload.remove_avatar:
+        updates["avatar_url"] = ""
+    elif "avatar_data_url" in payload.model_fields_set:
+        updates["avatar_url"] = _validated_avatar(payload.avatar_data_url)
+
+    await firebase_db.users.document(user["id"]).update(updates)
+    return {
+        "display_name": payload.display_name,
+        "avatar_url": updates.get("avatar_url", user.get("avatar_url") or ""),
     }
 
 

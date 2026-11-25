@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FaFacebookF, FaLinkedinIn, FaInstagram, FaTiktok } from 'react-icons/fa';
+import { ArrowUpRight, FolderOpen, Image as ImageIcon, LoaderCircle, X } from 'lucide-react';
 import api from '../api/axios';
 import { ensureToken } from '../api/tokens';
 import CropModal from './CropModal';
-import MarketInsights from './MarketInsights';
+import SocialPostPreview from './SocialPostPreview';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useDraft } from '../draft/DraftContext';
 import '../styles/studio.css';
@@ -31,6 +32,12 @@ const TIKTOK_POLL_MS = 4000;
 const TIKTOK_POLL_LIMIT_MS = 10 * 60 * 1000;
 
 const platformName = (value) => PLATFORMS.find((x) => x.value === value)?.label || value;
+const CAPTION_LENGTHS = [
+  { value: 30, label: 'Short', description: 'Up to 30 words' },
+  { value: 60, label: 'Medium', description: 'Up to 60 words' },
+  { value: 100, label: 'Long', description: 'Up to 100 words' },
+];
+const countWords = (text = '') => text.trim().split(/\s+/).filter(Boolean).length;
 
 const PREMIUM_BTN =
   'tech-action-btn transition-all duration-200 ease-out';
@@ -71,7 +78,7 @@ function languageName(code) {
   return (code && LANGUAGE_NAMES[code]) || 'English';
 }
 
-function ContentGenerator({ accounts }) {
+function ContentGenerator({ accounts, accountsLoading, user }) {
   const { t, language } = useLanguage();
   const { draft, setDraft, clearDraft } = useDraft();
 
@@ -81,11 +88,14 @@ function ContentGenerator({ accounts }) {
   const setTopic = (v) => setDraft({ topic: v });
   const tone = draft.tone;
   const setTone = (v) => setDraft({ tone: v });
+  const wordLimit = draft.wordLimit ?? 60;
+  const setWordLimit = (v) => setDraft({ wordLimit: v });
   const selectedPlatforms = draft.selectedPlatforms;
   const setSelectedPlatforms = (v) => setDraft({ selectedPlatforms: v });
   const content = draft.content;
   const setContent = (v) => setDraft({ content: v });
-  const [workflowStep, setWorkflowStep] = useState(0);
+  const workflowStep = Math.min(3, Math.max(0, draft.workflowStep ?? 0));
+  const setWorkflowStep = (value) => setDraft({ workflowStep: value });
   const imagePrompt = draft.imagePrompt;
   const setImagePrompt = (v) => setDraft({ imagePrompt: v });
   const imageMode = draft.imageMode;
@@ -110,6 +120,10 @@ function ContentGenerator({ accounts }) {
   // Identifies the running TikTok status poller; null stops it.
   const tiktokPollRef = useRef(null);
   const [cropModal, setCropModal] = useState(null);
+  const [imageLibraryOpen, setImageLibraryOpen] = useState(false);
+  const [imageLibraryLoading, setImageLibraryLoading] = useState(false);
+  const [savedImages, setSavedImages] = useState([]);
+  const [selectingSavedImage, setSelectingSavedImage] = useState(false);
   const [imageGenerating, setImageGenerating] = useState(false);
   const [imageQuotaExceeded, setImageQuotaExceeded] = useState(false);
   const [canvaStatus, setCanvaStatus] = useState({ configured: false, connected: false });
@@ -170,10 +184,14 @@ function ContentGenerator({ accounts }) {
     }
   };
   const fileInputRef = useRef(null);
-  const scrollToWorkflowStep = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToWorkflowStep = (index) => {
+    setWorkflowStep(index);
+    requestAnimationFrame(() => document.getElementById('studio-workflow')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   useEffect(() => {
-    setWorkflowStep((current) => content ? Math.max(current, 1) : 0);
+    if (!content) setWorkflowStep(0);
+    else if (workflowStep === 0) setWorkflowStep(1);
   }, [content]);
 
   // Restore an attached media file from the persisted draft on mount (only
@@ -278,6 +296,39 @@ function ContentGenerator({ accounts }) {
     }
   };
 
+  const openImageLibrary = async () => {
+    setImageLibraryOpen(true);
+    setImageLibraryLoading(true);
+    try {
+      const { data } = await api.get('/image-studio/images');
+      setSavedImages(Array.isArray(data.images) ? data.images : []);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Could not load your Image Library.');
+      setSavedImages([]);
+    } finally {
+      setImageLibraryLoading(false);
+    }
+  };
+
+  const selectSavedImage = async (image) => {
+    setSelectingSavedImage(true);
+    try {
+      const { data } = await api.get(`/image-studio/images/${image.id}/file`, { responseType: 'blob' });
+      const file = new File([data], `morrow-${image.id}.png`, { type: 'image/png' });
+      const previewUrl = URL.createObjectURL(data);
+      if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+      setMediaFile(file);
+      setMediaPreview(previewUrl);
+      setMediaType('image');
+      setImageLibraryOpen(false);
+      toast.success('Saved image added to your post.');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Could not open that saved image.');
+    } finally {
+      setSelectingSavedImage(false);
+    }
+  };
+
   const handleApplyCrop = (blob) => {
     if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     const url = URL.createObjectURL(blob);
@@ -315,6 +366,7 @@ function ContentGenerator({ accounts }) {
       formData.append('topic', topic.trim());
       formData.append('tone', tone);
       formData.append('language', languageName(language));
+      formData.append('max_words', wordLimit);
       const { data } = await api.post('/content/generate', formData, { timeout: 300000 });
       setContent(data);
       toast.success(t('contentGenerator.contentGenerated'));
@@ -553,6 +605,9 @@ function ContentGenerator({ accounts }) {
   const tiktokNeedsVideo = selectedPlatforms.includes('tiktok') && mediaType !== 'video';
   // TikTok accepted the post and is still finishing it: publishing again would duplicate it.
   const tiktokProcessing = publishResults.tiktok?.status === 'processing';
+  const previewAccount = selectedPlatforms
+    .map((platform) => accounts.find((account) => account.platform === platform && account.connected))
+    .find(Boolean);
 
   const trendingCompetitors = strategyData?.trending_competitors || [];
   const groupedByPlatform = ['linkedin', 'instagram', 'facebook'].map((p) => ({
@@ -569,6 +624,7 @@ function ContentGenerator({ accounts }) {
     <div className="content-generator">
       <header className="studio-head">
         <div>
+          <span className="studio-head__eyebrow">CONTENT STUDIO</span>
           <h1 className="studio-head__title">Create a post</h1>
           <p className="studio-head__sub">Write a brief, review your draft, then add media and choose where it goes.</p>
         </div>
@@ -582,7 +638,7 @@ function ContentGenerator({ accounts }) {
         </button>
       </header>
 
-      <nav className="studio-stepper" aria-label="Post creation steps">
+      <nav id="studio-workflow" className="studio-stepper" aria-label="Post creation steps">
         {[
           { id: 'studio-step-write', label: 'Write' },
           { id: 'studio-step-review', label: 'Review' },
@@ -592,10 +648,10 @@ function ContentGenerator({ accounts }) {
           <button
             key={step.id}
             type="button"
-            className={`studio-stepper__item ${workflowStep === index ? 'is-current' : ''}`}
+            className={`studio-stepper__item ${workflowStep === index ? 'is-current' : ''} ${index < workflowStep ? 'is-complete' : ''}`}
             disabled={index > 0 && !content}
             aria-current={workflowStep === index ? 'step' : undefined}
-            onClick={() => { setWorkflowStep(index); scrollToWorkflowStep(step.id); }}
+            onClick={() => scrollToWorkflowStep(index)}
           >
             <span className="studio-stepper__number">{String(index + 1).padStart(2, '0')}</span>
             <span>{step.label}</span>
@@ -603,6 +659,9 @@ function ContentGenerator({ accounts }) {
         ))}
       </nav>
 
+      <div className="studio-workspace">
+      <div className="studio-workspace__form">
+      {workflowStep === 0 && <div className="studio-step-content studio-step-content--write">
       <div className="studio-stack">
         <section className="studio-card gen-form" id="studio-step-write">
           <h3 className="studio-card__title">{t('contentGenerator.createHeading')}</h3>
@@ -616,9 +675,30 @@ function ContentGenerator({ accounts }) {
             rows={4}
             disabled={loading}
           />
+          <div className="caption-length-control">
+            <div className="caption-length-control__heading">
+              <span>Caption length</span>
+              <small>Choose a maximum word count</small>
+            </div>
+            <div className="caption-length-options" role="radiogroup" aria-label="Maximum caption length">
+              {CAPTION_LENGTHS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={wordLimit === option.value}
+                  className={`caption-length-option ${wordLimit === option.value ? 'is-selected' : ''}`}
+                  onClick={() => setWordLimit(option.value)}
+                  disabled={loading}
+                >
+                  <strong>{option.label}</strong><span>{option.description}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
-        <div className="studio-options-grid">
+        <div className="studio-options-grid studio-options-grid--write">
           <section className="studio-card gen-form">
             <h3 className="studio-card__title">{t('contentGenerator.toneLabel')}</h3>
             <p className="studio-card__hint">{t('contentGenerator.toneSubheading')}</p>
@@ -639,40 +719,6 @@ function ContentGenerator({ accounts }) {
             </div>
           </section>
 
-          <section className="studio-card gen-form">
-            <h3 className="studio-card__title">{t('contentGenerator.platformsLabel')}</h3>
-            <p className="studio-card__hint">{t('contentGenerator.platformsSubheading')}</p>
-            <div className="platform-selector">
-              {PLATFORMS.map((p) => {
-                const on = selectedPlatforms.includes(p.value);
-                const linked = connectedPlatforms.includes(p.value);
-                return (
-                  <button
-                    key={p.value}
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    className={`platform-btn ${on ? 'active' : ''}`}
-                    onClick={() => togglePlatform(p.value)}
-                    disabled={loading}
-                  >
-                    <span className="platform-btn-icon" style={{ background: p.color }}>{p.icon}</span>
-                    <span className="platform-btn-text">
-                      <span className="platform-btn-name">{p.label}</span>
-                      <span className="platform-btn-state">{linked ? (t('dashboard.connectedStatus') || 'Connected') : (t('dashboard.awaitingConnection') || 'Not connected')}</span>
-                    </span>
-                    <span className="m-switch" aria-hidden="true" data-on={on} />
-                  </button>
-                );
-              })}
-            </div>
-            {connectedPlatforms.length === 0 && (
-              <p className="studio-connect-hint">
-                Connect a social account to publish when your draft is ready.{' '}
-                <Link to="/channels">Connect channels</Link>
-              </p>
-            )}
-          </section>
         </div>
 
         <div className="studio-actions">
@@ -685,27 +731,11 @@ function ContentGenerator({ accounts }) {
           </button>
         </div>
       </div>
-
-      {!content && !loading && (
-        <div className="studio-preview-empty" role="status">
-          <span className="studio-preview-empty__label">POST PREVIEW</span>
-          <p>Your draft will appear here after you generate it.</p>
-          <span>Start with a topic or a rough idea. You can edit the copy before publishing.</span>
-        </div>
-      )}
-
-      {loading && (
-        <div className="generating-indicator">
-          <div className="spinner" />
-          <div>
-            <div className="gen-title">{t('contentGenerator.genTitle', { tone })}</div>
-            <div className="gen-sub">{t('contentGenerator.genSub')}</div>
-          </div>
-        </div>
-      )}
+      </div>}
 
       {content && (
-        <div className="generated-content" id="studio-step-review">
+        <div className="studio-workflow__body">
+        {workflowStep === 1 && <section className="generated-content" id="studio-step-review">
           <div className="content-header">
             <label className="content-editor-label">Post title
               <input value={content.title || ''} onChange={(e) => setContent({ ...content, title: e.target.value })} />
@@ -713,9 +743,12 @@ function ContentGenerator({ accounts }) {
           </div>
 
           <div className="content-body">
-            <label className="content-editor-label">Post text
+            <label className="content-editor-label">Caption
               <textarea rows={8} value={content.body || ''} onChange={(e) => setContent({ ...content, body: e.target.value })} />
             </label>
+            <span className={`caption-word-count ${countWords(content.body) > wordLimit ? 'is-over-limit' : ''}`}>
+              {countWords(content.body)} / {wordLimit} words
+            </span>
           </div>
 
           <details className="studio-advanced">
@@ -879,7 +912,9 @@ function ContentGenerator({ accounts }) {
             )}
             </div>
           </details>
+        </section>}
 
+        {workflowStep === 2 && <div className="studio-step-content studio-step-content--media">
           <div className="ai-image-section studio-tool-section" id="studio-step-media">
             <div className="studio-section-heading"><div><h4>{t('contentGenerator.aiImageTitle')}</h4><p>{t('contentGenerator.imagePromptPlaceholder')}</p></div></div>
             <textarea
@@ -953,6 +988,9 @@ function ContentGenerator({ accounts }) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 {t('contentGenerator.browseFiles')}
               </label>
+              <button type="button" className="btn btn-outline btn-library-picker" onClick={openImageLibrary}>
+                <FolderOpen size={16} /> Image Library
+              </button>
               {mediaFile && (
                 <button className="btn btn-outline btn-sm" onClick={removeMedia}>{t('contentGenerator.removeMedia')}</button>
               )}
@@ -997,8 +1035,18 @@ function ContentGenerator({ accounts }) {
               </div>
             )}
           </div>
+        </div>}
 
-          <div className="publish-platforms-section" id="studio-step-publish">
+        {workflowStep === 3 && <div className="studio-step-content studio-step-content--publish">
+          <div className="studio-publish-panel" id="studio-step-publish">
+            <div className="publish-account-summary">
+              <div>
+                <strong>Connected accounts</strong>
+                <span>{accountsLoading ? 'Loading connected accounts…' : `${connectedPlatforms.length} of ${PLATFORMS.length} platforms connected`}</span>
+              </div>
+              <Link to="/channels">Manage accounts <span aria-hidden="true">›</span></Link>
+            </div>
+          <div className="publish-platforms-section">
             <label>{t('contentGenerator.publishToLabel')}</label>
             <div className="publish-platforms-row">
               {PLATFORMS.map((p) => {
@@ -1015,7 +1063,7 @@ function ContentGenerator({ accounts }) {
                       disabled={publishing || tiktokProcessing}
                     />
                     <span className="chip-icon" style={{ background: p.color }}>{p.icon}</span>
-                    <span className="chip-label">{p.label}</span>
+                    <span className="chip-label">{p.label}<small className="chip-account-status">{isConnected ? 'Connected' : 'Not connected'}</small></span>
                     {inProgress ? (
                       <span className="spinner-sm" role="img" aria-label={t('contentGenerator.publishing')} />
                     ) : result && (
@@ -1068,13 +1116,59 @@ function ContentGenerator({ accounts }) {
             </button>
             <Link className="studio-schedule-link" to="/scheduler">Need a specific time? Schedule this post</Link>
           </div>
+          </div>
+        </div>}
         </div>
       )}
 
-      <details className="studio-advanced studio-market-details">
-        <summary>Market insights <span>Optional</span></summary>
-        <MarketInsights />
-      </details>
+      <div className="studio-workflow-actions">
+        {workflowStep > 0 && <button type="button" className="studio-workflow-actions__back" onClick={() => scrollToWorkflowStep(workflowStep - 1)}>Back</button>}
+        <span>Step {workflowStep + 1} of 4</span>
+        {workflowStep === 1 && <button type="button" className="m-btn m-btn--primary" onClick={() => scrollToWorkflowStep(2)}>Continue to media <span aria-hidden="true">→</span></button>}
+        {workflowStep === 2 && <button type="button" className="m-btn m-btn--primary" onClick={() => scrollToWorkflowStep(3)}>Continue to publish <span aria-hidden="true">→</span></button>}
+      </div>
+      </div>
+
+      <aside className={`studio-live-preview ${content ? 'has-content' : ''}`} aria-live="polite">
+        <div className="studio-live-preview__head">
+          <div>
+            <span className="studio-live-preview__eyebrow">POST PREVIEW</span>
+            <h2>{content || mediaPreview ? 'Your post' : 'Your post takes shape here'}</h2>
+          </div>
+          <span className={`studio-live-preview__status ${loading ? 'is-loading' : ''}`}>
+            <i aria-hidden="true" />{loading ? 'Writing' : content || mediaPreview ? 'Draft' : 'Not generated'}
+          </span>
+        </div>
+        <div className="studio-live-preview__canvas">
+          {loading ? (
+            <div className="studio-live-preview__empty">
+              <span className="studio-live-preview__loader" aria-hidden="true" />
+              <strong>{t('contentGenerator.genTitle', { tone })}</strong>
+              <p>{t('contentGenerator.genSub')}</p>
+            </div>
+          ) : content || mediaPreview ? (
+            <SocialPostPreview
+              name={previewAccount?.account_name || user?.profile?.business_name || user?.display_name || user?.username?.split('@')[0] || 'Your account'}
+              avatar={user?.avatar_url}
+              platforms={selectedPlatforms}
+              caption={content?.body || ''}
+              title={content?.title || ''}
+              image={mediaType === 'image' ? mediaPreview : ''}
+              video={mediaType === 'video' ? mediaPreview : ''}
+              editable
+              onCaptionChange={(body) => setContent({ ...(content || { title: '', hashtags: [] }), body })}
+            />
+          ) : (
+            <div className="studio-live-preview__empty">
+              <span className="studio-live-preview__spark" aria-hidden="true">✳</span>
+              <strong>A clear idea is all you need.</strong>
+              <p>Add a topic and tone, then generate your caption.</p>
+            </div>
+          )}
+        </div>
+        <div className="studio-live-preview__foot"><span>Updates as you work</span><span>···</span></div>
+      </aside>
+      </div>
 
       {cropModal && (
         <CropModal
@@ -1083,6 +1177,23 @@ function ContentGenerator({ accounts }) {
           onCancel={handleCancelCrop}
           onApply={handleApplyCrop}
         />
+      )}
+      {imageLibraryOpen && (
+        <div className="image-library-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setImageLibraryOpen(false); }}>
+          <section className="image-library-dialog" role="dialog" aria-modal="true" aria-labelledby="image-library-title">
+            <header className="image-library-dialog__head">
+              <div><span className="image-library-dialog__icon"><FolderOpen size={18} /></span><div><h2 id="image-library-title">Choose from Image Library</h2><p>Select a saved AI Image Studio image for this post.</p></div></div>
+              <button type="button" className="image-library-dialog__close" aria-label="Close image library" onClick={() => setImageLibraryOpen(false)}><X size={19} /></button>
+            </header>
+            {imageLibraryLoading || selectingSavedImage ? (
+              <div className="image-library-dialog__state"><LoaderCircle size={20} className="image-library-spin" />{selectingSavedImage ? 'Adding image to your post…' : 'Loading your saved images…'}</div>
+            ) : savedImages.length ? (
+              <div className="image-library-dialog__grid">{savedImages.map((image) => <button type="button" key={image.id} className="image-library-option" onClick={() => selectSavedImage(image)}><img src={image.url} alt="" loading="lazy" /><span><strong>{image.prompt || 'Generated image'}</strong><small>{image.provider} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</small></span></button>)}</div>
+            ) : (
+              <div className="image-library-dialog__empty"><ImageIcon size={25} /><strong>No saved images yet</strong><p>Generate an image in AI Image Studio and it will show up here.</p><Link to="/image-studio" onClick={() => setImageLibraryOpen(false)}>Open AI Image Studio <ArrowUpRight size={15} /></Link></div>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,6 @@
+.business-profile-page { max-width: 1050px; }
+.business-profile-page .business-profile-section { margin: 8px 0 0; padding: 0; border: 0; scroll-margin-top: 7rem; }
+.business-profile-page .business-profile-heading { align-items: flex-start; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.business-profile-page .business-profile-heading h3 { margin-top: 8px; font-size: clamp(26px,3vw,34px); letter-spacing: -.035em; }
+.business-profile-page .business-profile-heading p { max-width: 670px; font-size: .88rem; }
+.business-profile-loading { padding: 40px 20px; color: var(--text-muted); text-align: center; }

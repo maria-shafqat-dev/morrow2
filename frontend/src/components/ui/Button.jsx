@@ -5,7 +5,7 @@ import { ICON } from './icon';
 /**
  * Button: 36px high, 8px radius.
  *
- *   variant  'primary'   solid accent, white text. Use ONE per view.
+ *   variant  'primary'   warm yellow gradient. Use ONE per view.
  *            'secondary' transparent with a border (default).
  *            'ghost'     no border; for low-emphasis and icon-only actions.
  *   as       render a Link/anchor instead of <button> (pass `to`/`href`).

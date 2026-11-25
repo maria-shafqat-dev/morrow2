@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard,
-  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, Users, X,
+  Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard, Megaphone,
+  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound, Users, X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Badge, Button, IconButton } from './ui';
@@ -31,6 +31,9 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
   });
   const [tip, setTip] = useState(null);
   const sidebarRef = useRef(null);
+  const sidebarCloseRef = useRef(null);
+  const mobileCloseRef = useRef(null);
+  const menuButtonRef = useRef(null);
   const location = useLocation();
   const { t, dir } = useLanguage();
 
@@ -40,11 +43,12 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
   const navItems = [
     { label: t('nav.dashboard'), to: '/dashboard', icon: LayoutDashboard, key: 'dashboard' },
     { label: t('nav.imageStudio'), to: '/image-studio', icon: Image, key: 'image-studio' },
+    { label: t('nav.marketing') || 'Marketing', to: '/marketing', icon: Megaphone, key: 'marketing' },
     { label: t('nav.calendar'), to: '/calendar', icon: CalendarDays, key: 'calendar' },
     { label: t('dashboard.channelsLabel') || 'Channels', to: '/channels', icon: Users, key: 'channels' },
     { label: t('nav.aiResponder'), to: '/ai-responder', icon: Bot, key: 'ai-responder' },
     { label: t('nav.history'), to: '/history', icon: History, key: 'history' },
-    { label: t('profile.title'), to: '/profile', icon: Building2, key: 'profile' },
+    { label: t('profile.title'), to: '/business-profile', icon: Building2, key: 'business-profile' },
     ...(user?.is_admin || user?.email === 'maria.ai.tech@gmail.com'
       ? [{ label: t('nav.admin'), to: '/admin', icon: Settings, key: 'admin' }]
       : []),
@@ -52,11 +56,24 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
   const current = navItems.find((item) => item.key === activeRoute) || navItems[0];
 
   const close = () => setMobileOpen(false);
+  const openNavigation = () => {
+    setMobileOpen(true);
+    requestAnimationFrame(() => mobileCloseRef.current?.focus());
+  };
   const toggleCollapsed = () => setCollapsed((value) => {
     const next = !value;
     try { localStorage.setItem('morrow_sidebar_collapsed', String(next)); } catch { /* storage can be disabled */ }
     return next;
   });
+  const toggleSidebarFromHeader = () => {
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      close();
+      requestAnimationFrame(() => menuButtonRef.current?.focus());
+      return;
+    }
+    toggleCollapsed();
+    requestAnimationFrame(() => sidebarCloseRef.current?.focus());
+  };
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -94,7 +111,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
 
   useEffect(() => { setTip(null); }, [collapsed, location.pathname]);
 
-  const displayName = (user?.username || '').split('@')[0] || t('nav.workspaceUser');
+  const displayName = user?.display_name || (user?.username || '').split('@')[0] || t('nav.workspaceUser');
   const businessName = user?.profile?.business_name || (user?.is_unlimited ? t('dashboard.proMember') : t('dashboard.freeWorkspace'));
   const credits = user?.is_unlimited ? t('nav.creditsUnlimited') : t('nav.credits', { count: user?.free_tokens ?? 0 });
   const collapseLabel = collapsed ? 'Expand navigation' : 'Collapse navigation';
@@ -119,7 +136,14 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               <img className="m-sidebar__mark" src="/logo.png" alt="" width={34} height={34} />
               <span className="m-sidebar__brand-name m-sidebar__label">{BRAND_NAME}</span>
             </Link>
-            <IconButton className="m-sidebar__close" icon={X} label={t('nav.closeNavigation')} onClick={close} />
+            <IconButton
+              ref={sidebarCloseRef}
+              className="m-sidebar__toggle"
+              icon={collapsed ? PanelLeftOpen : X}
+              label={collapsed ? collapseLabel : t('nav.closeNavigation')}
+              onClick={toggleSidebarFromHeader}
+            />
+            <IconButton ref={mobileCloseRef} className="m-sidebar__close-mobile" icon={X} label={t('nav.closeNavigation')} onClick={close} />
           </div>
 
           <Link
@@ -189,11 +213,11 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
 
         <div className="m-main">
           <header className="m-topbar">
-            <IconButton className="m-topbar__menu" icon={Menu} label={t('nav.openNavigation')} onClick={() => setMobileOpen(true)} />
+            <IconButton ref={menuButtonRef} className="m-topbar__menu" icon={Menu} label={t('nav.openNavigation')} onClick={openNavigation} />
             <nav className="m-breadcrumb" aria-label={t('nav.breadcrumb')}>
               <span>{t('dashboard.workspaceSection')}</span>
               <ChevronRight aria-hidden="true" />
-              <span aria-current="page">{currentPath === 'scheduler' ? 'Schedule a post' : activeRoute === 'create' ? t('nav.createPost') : current?.label || t('nav.dashboard')}</span>
+              <span aria-current="page">{currentPath === 'profile' ? t('profile.accountTitle') : currentPath === 'scheduler' ? 'Schedule a post' : activeRoute === 'create' ? t('nav.createPost') : current?.label || t('nav.dashboard')}</span>
             </nav>
             <div className="m-topbar__actions">
               <Badge tone="accent-2" className="m-topbar__credits morrow-yellow-badge">{credits}</Badge>
@@ -210,16 +234,23 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               >
                 <span>{t('nav.logout')}</span>
               </Button>
-              <div className="m-user">
-                <span className="m-user__avatar" aria-hidden="true">{displayName.charAt(0).toUpperCase()}</span>
+              <Link
+                className="m-user"
+                to="/profile"
+                aria-label={`Open profile for ${displayName}`}
+                title="Open profile"
+              >
+                <span className="m-user__avatar" aria-hidden="true">
+                  {user?.avatar_url ? <img src={user.avatar_url} alt="" /> : displayName.charAt(0).toUpperCase()}
+                </span>
                 <span className="m-user__text">
-                  <span className="m-user__name">{displayName}</span>
+                  <span className="m-user__name"><span>{displayName}</span><UserRound className="m-user__profile-icon" size={14} aria-hidden="true" /></span>
                   <span className="m-user__meta">{businessName}</span>
                 </span>
-              </div>
+              </Link>
             </div>
           </header>
-          <main id="main-content" tabIndex={-1} className="m-content">
+          <main id="main-content" tabIndex={-1} className={`m-content${activeRoute === 'marketing' ? ' m-content--marketing' : ''}`}>
             {children}
           </main>
         </div>

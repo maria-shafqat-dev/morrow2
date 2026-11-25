@@ -433,15 +433,20 @@
 .ar-modebar.is-instant { background: var(--success-soft); }
 .ar-modebar.is-review { background: var(--accent-soft); }
 .ar-modebar.is-paused { background: var(--warning-soft); }
+.ar-modebar.is-off { background: var(--warning-soft); }
 .ar-modebar-status { display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; }
 .ar-modebar-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 10px; background: var(--surface); }
 .ar-modebar.is-instant .ar-modebar-icon { color: var(--success-text); }
 .ar-modebar.is-review .ar-modebar-icon { color: var(--accent-text, var(--text)); }
 .ar-modebar.is-paused .ar-modebar-icon { color: var(--warning-text); }
+.ar-modebar.is-off .ar-modebar-icon { color: var(--warning-text); }
 .ar-modebar-status strong { display: block; color: var(--text); font-size: 0.95rem; }
 .ar-modebar-status p { margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.76rem; line-height: 1.5; }
 .ar-modebar-status small { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.35rem; color: var(--text-muted); font-size: 0.7rem; }
 .ar-modebar-status small.warn { color: var(--warning-text); }
+.ar-modebar-link { padding: 0; border: 0; background: transparent; color: var(--accent-2-text); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ar-modebar-link:hover { color: var(--accent-2); }
+.ar-modebar-link:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 3px; }
 
 .ar-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; padding: 0.3rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .ar-mode-switch button { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid transparent; border-radius: 9px; color: var(--text-muted); background: transparent; font: inherit; text-align: start; cursor: pointer; }

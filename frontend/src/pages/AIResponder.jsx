@@ -119,7 +119,7 @@ export default function AIResponder({ user, onLogout }) {
           <p>Write your reply rules once, then choose how replies go out: posted instantly when a rule matches, or held for your review. Edit or delete any reply afterwards in Activity.</p>
         </header>
 
-        <ModeBar modes={modes} onUpdate={updateWorkspace} />
+        <ModeBar modes={modes} onUpdate={updateWorkspace} onOpenRules={() => setTab('persona')} />
         {scopeLine && <p className="ar-scope-note"><Info size={15} aria-hidden="true" /> {scopeLine}</p>}
         <ChannelHealth channels={health} loading={healthLoading} onRefresh={loadHealth} />
 

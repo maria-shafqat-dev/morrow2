@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, ImagePlus, LoaderCircle, Palette, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Download, FolderOpen, ImagePlus, LoaderCircle, Palette, Sparkles, Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { ensureToken } from '../api/tokens';
 import WorkspaceShell from '../components/WorkspaceShell';
+import SocialPostPreview from '../components/SocialPostPreview';
 import { Button, PageHeader } from '../components/ui';
 import './AIImageStudio.css';
 
@@ -34,8 +36,25 @@ export default function AIImageStudio({ user, onLogout }) {
   const [editUrl, setEditUrl] = useState('');
   const [outputUrl, setOutputUrl] = useState('');
   const [outputFile, setOutputFile] = useState(null);
+  const [postCaption, setPostCaption] = useState('');
+  const [libraryImages, setLibraryImages] = useState([]);
+  const [libraryLoading, setLibraryLoading] = useState(true);
   const logoInput = useRef(null);
   const colors = profile.colors?.length ? profile.colors : DEFAULT_PROFILE.colors;
+
+  const refreshLibrary = async () => {
+    setLibraryLoading(true);
+    try {
+      const { data } = await api.get('/image-studio/images');
+      setLibraryImages(Array.isArray(data.images) ? data.images : []);
+    } catch {
+      setLibraryImages([]);
+    } finally {
+      setLibraryLoading(false);
+    }
+  };
+
+  useEffect(() => { refreshLibrary(); }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -158,6 +177,7 @@ export default function AIImageStudio({ user, onLogout }) {
       if (outputUrl) URL.revokeObjectURL(outputUrl);
       setOutputFile(file);
       setOutputUrl(URL.createObjectURL(file));
+      await refreshLibrary();
       toast.success('Your branded image is ready.');
     } catch (error) {
       let message = error.response?.data?.detail || error.message || 'Image generation failed.';
@@ -210,6 +230,17 @@ export default function AIImageStudio({ user, onLogout }) {
       toast.error(error.response?.data?.detail || error.message || 'Canva could not prepare this image.');
     } finally {
       setCanvaBusy(false);
+    }
+  };
+
+  const deleteLibraryImage = async (image) => {
+    if (!window.confirm('Delete this image from your Image Library?')) return;
+    try {
+      await api.delete(`/image-studio/images/${image.id}`);
+      setLibraryImages((current) => current.filter((item) => item.id !== image.id));
+      toast.success('Image removed from your library.');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Could not delete this image.');
     }
   };
 
@@ -298,7 +329,15 @@ export default function AIImageStudio({ user, onLogout }) {
                 {outputUrl ? (
                   <>
                     <div className="ais-result-head"><div><span className="ais-result-kicker">Your creation</span><h2>Ready to use</h2></div><a className="ais-download" href={outputUrl} download="morrow-branded-image.png" aria-label="Download image"><Download size={18} /></a></div>
-                    <img className="ais-result-image" src={outputUrl} alt="AI-generated branded image" />
+                    <SocialPostPreview
+                      name={profile.brand_name || user?.profile?.business_name || user?.display_name || user?.username?.split('@')[0] || 'Your account'}
+                      avatar={profile.logo_url || user?.avatar_url}
+                      image={outputUrl}
+                      caption={postCaption}
+                      captionPlaceholder="Double-click to write a caption for this image…"
+                      editable
+                      onCaptionChange={setPostCaption}
+                    />
                     <div className="ais-result-actions">
                       {canvaStatus.configured && <Button variant="secondary" icon={canvaBusy ? LoaderCircle : ImagePlus} onClick={makeEditable} disabled={canvaBusy}>{canvaBusy ? 'Sending image to Canva…' : canvaStatus.connected ? 'Edit in Canva' : 'Connect Canva to edit'}</Button>}
                       {editUrl && <a className="m-btn m-btn--primary" href={editUrl} target="_blank" rel="noreferrer">Open in Canva</a>}
@@ -316,6 +355,29 @@ export default function AIImageStudio({ user, onLogout }) {
             </div>
           </div>
         )}
+
+        <section className="ais-panel ais-library-panel" aria-labelledby="ais-library-title">
+          <div className="ais-library-heading">
+            <div className="ais-panel-heading">
+              <span className="ais-heading-icon"><FolderOpen size={18} /></span>
+              <div><h2 id="ais-library-title">Image Library</h2><p>Your generated images, saved to this Morrow account</p></div>
+            </div>
+            <Link className="ais-library-use" to="/create">Use an image in a post <ArrowUpRight size={16} /></Link>
+          </div>
+          {libraryLoading ? <div className="ais-library-loading"><LoaderCircle size={17} className="ais-spin" /> Loading saved images…</div> : libraryImages.length ? (
+            <div className="ais-library-grid">
+              {libraryImages.map((image) => (
+                <article className="ais-library-card" key={image.id}>
+                  <img src={image.url} alt={image.prompt || 'Generated image'} loading="lazy" />
+                  <div className="ais-library-card__info"><strong>{image.prompt || 'Generated image'}</strong><span>{image.provider} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</span></div>
+                  <button type="button" className="ais-library-delete" aria-label="Delete image" onClick={() => deleteLibraryImage(image)}><Trash2 size={16} /></button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="ais-library-empty"><FolderOpen size={22} /><div><strong>No saved images yet</strong><p>Images you generate here will appear in this library and in Create Post.</p></div></div>
+          )}
+        </section>
       </div>
     </WorkspaceShell>
   );

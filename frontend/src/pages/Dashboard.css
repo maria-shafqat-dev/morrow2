@@ -423,3 +423,298 @@
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Calm dashboard hierarchy: useful data first, with one clear place to start. */
+.dash-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 320px;
+  align-items: center;
+  margin-bottom: 28px;
+  overflow: hidden;
+  padding: clamp(24px, 3.6vw, 44px);
+  border: 0;
+  border-radius: 20px;
+  background: var(--sidebar);
+  color: var(--sidebar-text);
+  box-shadow: 0 18px 36px -28px color-mix(in srgb, var(--accent-2) 55%, transparent);
+}
+.dash-hero__copy { position: relative; z-index: 2; width: min(58%, 580px); animation: none; }
+.dash-hero__eyebrow {
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--sidebar-text) 20%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sidebar-text) 9%, transparent);
+  color: var(--sidebar-text);
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: none;
+}
+.dash-hero__title {
+  margin: 0 0 10px;
+  color: var(--sidebar-text);
+  font-size: clamp(28px, 3.3vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.dash-hero__lead { max-width: 48ch; margin: 0 0 24px; color: color-mix(in srgb, var(--sidebar-text) 84%, transparent); }
+.dash-hero__actions { gap: 10px; }
+.dash-hero__cta.m-btn { height: 42px; padding-inline: 18px; font-size: 15px; }
+.dash-hero__link {
+  height: 42px;
+  padding-inline: 14px;
+  border-color: color-mix(in srgb, var(--sidebar-text) 34%, transparent);
+  background: color-mix(in srgb, var(--sidebar-text) 8%, transparent);
+  color: var(--sidebar-text);
+  font-size: 14px;
+}
+.dash-hero__link:hover { border-color: color-mix(in srgb, var(--sidebar-text) 60%, transparent); background: color-mix(in srgb, var(--sidebar-text) 16%, transparent); }
+.dash-slideshow { position: absolute; z-index: 0; inset: 0; }
+.dash-slideshow__slides { position: absolute; inset: 0; }
+.dash-slideshow__slides::after {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 75% at 34% -8%, color-mix(in srgb, var(--accent-2) 68%, transparent), transparent 72%),
+    linear-gradient(90deg, color-mix(in srgb, var(--sidebar) 96%, transparent) 0%, color-mix(in srgb, var(--sidebar) 88%, transparent) 38%, color-mix(in srgb, var(--sidebar) 42%, transparent) 68%, color-mix(in srgb, var(--sidebar) 18%, transparent) 100%),
+    linear-gradient(0deg, color-mix(in srgb, var(--sidebar) 60%, transparent), transparent 42%);
+  content: "";
+  pointer-events: none;
+}
+.dash-slideshow__slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
+.dash-slideshow__slide.is-active { opacity: 1; }
+.dash-slideshow__slide--2 { object-position: 50% 74%; }
+.dash-slideshow__slide--3 { object-position: 50% 38%; }
+.dash-slideshow__controls {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--sidebar-text) 22%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sidebar) 74%, transparent);
+  backdrop-filter: blur(8px);
+}
+.dash-slideshow__dot { display: grid; width: 22px; height: 24px; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.dash-slideshow__dot::before { width: 8px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--sidebar-text) 55%, transparent); content: ""; }
+.dash-slideshow__dot[aria-current="true"]::before { width: 20px; background: var(--accent); }
+.dash-grid--dashboard { margin-top: 0; }
+.dash-card { border-radius: 14px; box-shadow: none; }
+.dash-col > * { animation: none; }
+.dash-guide__item:hover { background: var(--surface-2); }
+.dash-tip { display: none; }
+
+@media (max-width: 760px) {
+  .dash-hero { min-height: 0; align-items: flex-start; padding: 24px 20px 76px; }
+  .dash-hero__copy { width: 100%; }
+  .dash-slideshow__slides::after { background: linear-gradient(180deg, color-mix(in srgb, var(--sidebar) 92%, transparent), color-mix(in srgb, var(--sidebar) 72%, transparent)); }
+  .dash-slideshow__controls { inset-inline: 50% auto; transform: translateX(-50%); bottom: 14px; }
+  [dir="rtl"] .dash-slideshow__controls { transform: translateX(50%); }
+  .dash-hero__actions .m-btn, .dash-hero__link { flex: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-slideshow__slide { transition: none; }
+  .dash-hero__copy, .dash-col > * { animation: none; }
+}
+
+/* Queue, planner and channel cards share one quiet, consistent surface. */
+.dash-grid--dashboard { gap: 20px; }
+.dash-col { gap: 20px; }
+.dash-card {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 3%, transparent);
+}
+.dash-card .m-card-header { align-items: center; margin-bottom: 18px; }
+.dash-card .m-card-header__title { font-size: 20px; letter-spacing: -0.02em; }
+.dash-card .m-card-header__subtitle { margin-top: 4px; }
+.dash-card .m-card-header__action .m-btn { min-height: 36px; }
+
+/* Keep all queue filters on one line so the empty state has a clean boundary. */
+.dash-filters {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 -2px 18px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.dash-filter { flex: 0 0 auto; height: 34px; gap: 7px; padding-inline: 12px; white-space: nowrap; }
+.dash-filter__count { min-width: 19px; }
+.dash-card[aria-labelledby="dash-upcoming-title"] .m-empty {
+  min-height: 230px;
+  justify-content: center;
+  padding: 20px 16px 24px;
+}
+.dash-card[aria-labelledby="dash-upcoming-title"] .m-empty__icon { width: 42px; height: 42px; margin-bottom: 2px; }
+.dash-card[aria-labelledby="dash-upcoming-title"] .m-empty__text { margin-bottom: 6px; }
+
+/* A restrained today marker keeps the calendar readable without a neon block. */
+.dash-week { gap: 7px; margin-bottom: 16px; }
+.dash-day {
+  min-height: 72px;
+  justify-content: center;
+  padding: 9px 2px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.dash-day.is-today {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--accent-soft);
+}
+.dash-day.is-today .dash-day__name,
+.dash-day.is-today .dash-day__num { color: var(--accent-text); }
+.dash-day.is-today .dash-dot { box-shadow: 0 0 0 1.5px var(--accent-soft); }
+.dash-day__name { font-size: 12px; }
+.dash-day__num { font-size: 14px; }
+.dash-legend { gap: 14px; padding-top: 12px; }
+.dash-legend li { font-size: 13px; }
+
+.dash-channel { gap: 12px; padding-block: 13px; }
+.dash-channel__name { font-weight: 600; }
+.dash-channels .m-switch { flex: 0 0 auto; }
+
+@media (max-width: 760px) {
+  .dash-grid--dashboard, .dash-col { gap: 16px; }
+  .dash-card { padding: 18px; }
+  .dash-card .m-card-header { gap: 12px; }
+  .dash-card .m-card-header__title { font-size: 18px; }
+  .dash-week { gap: 5px; }
+  .dash-day { min-height: 66px; }
+}
+
+/* Section redesign: give the queue, planner, and account list distinct jobs. */
+.dash-queue,
+.dash-weekly,
+.dash-channels {
+  border-color: color-mix(in srgb, var(--text) 10%, var(--border));
+  box-shadow: 0 8px 24px -20px color-mix(in srgb, var(--text) 25%, transparent);
+}
+.dash-card .m-card-header__icon {
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  box-sizing: content-box;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.dash-card .m-card-header__title { gap: 10px; }
+
+/* Queue filters become one segmented control; the empty state reads as a panel. */
+.dash-queue .dash-filters {
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 18px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-2);
+  scrollbar-width: none;
+}
+.dash-queue .dash-filters::-webkit-scrollbar { display: none; }
+.dash-queue .dash-filter {
+  height: 32px;
+  gap: 7px;
+  padding-inline: 10px;
+  border-color: transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dash-queue .dash-filter:hover { border-color: transparent; background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); }
+.dash-queue .dash-filter.is-active {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.dash-queue .dash-filter__count { background: var(--surface); color: var(--text-muted); }
+.dash-queue .dash-filter.is-active .dash-filter__count { background: var(--accent-soft); color: var(--accent-text); }
+.dash-queue .m-empty {
+  min-height: 218px;
+  gap: 10px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--accent-soft) 30%, var(--surface));
+}
+.dash-queue .m-empty__icon { background: var(--surface); color: var(--accent-text); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 7%, transparent); }
+.dash-queue .m-empty__title { font-size: 16px; }
+.dash-queue .m-empty__text { max-width: 34ch; }
+
+/* A small date strip with a clear selected day and restrained schedule marks. */
+.dash-weekly { background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 52%, var(--surface)), var(--surface) 48%); }
+.dash-weekly .dash-week { gap: 6px; }
+.dash-weekly .dash-day {
+  min-height: 76px;
+  gap: 5px;
+  border-color: var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dash-weekly .dash-day.is-today {
+  border-color: var(--sidebar);
+  background: var(--sidebar);
+}
+.dash-weekly .dash-day.is-today .dash-day__name,
+.dash-weekly .dash-day.is-today .dash-day__num { color: var(--sidebar-text); }
+.dash-weekly .dash-day.is-today .dash-dot { box-shadow: 0 0 0 1.5px var(--sidebar); }
+.dash-weekly .dash-legend { gap: 12px; }
+
+/* Channel rows read as account controls, with an explicit action and status. */
+.dash-channels .dash-channel-list { gap: 8px; }
+.dash-channels .dash-channel,
+.dash-channels .dash-channel:first-child {
+  min-height: 58px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface-2);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dash-channels .dash-channel:hover { border-color: var(--border); background: var(--surface); }
+.dash-channel__status { margin-top: 2px; font-size: 12px; }
+.dash-channel__action {
+  display: inline-flex;
+  min-width: 92px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dash-channel__action:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dash-channel__action:focus-visible { outline: none; box-shadow: var(--ring-offset); }
+.dash-channel__action.is-connected { min-width: 96px; border-color: color-mix(in srgb, var(--success) 30%, var(--border)); color: var(--success-text); }
+.dash-channel__action-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+
+@media (max-width: 640px) {
+  .dash-queue .dash-filters { width: 100%; }
+  .dash-weekly .dash-week { gap: 4px; }
+  .dash-weekly .dash-day { min-height: 64px; }
+  .dash-weekly .dash-day__name { font-size: 11px; }
+  .dash-channel__action { min-width: 78px; padding-inline: 8px; }
+}

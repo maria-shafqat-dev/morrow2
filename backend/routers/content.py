@@ -10,6 +10,7 @@ import time
 import uuid
 import logging
 import traceback
+import random
 from pathlib import Path
 from config import (
     GEMINI_API_KEY, GEMINI_API_URL, GEMINI_TEXT_MODEL, TAVILY_API_KEY,
@@ -66,6 +67,16 @@ def _language_rule(language: str) -> str:
     )
 
 
+def _cap_caption_words(body: str, max_words: Optional[int]) -> str:
+    """Keep a generated caption within the selected hard word cap."""
+    if max_words is None or not isinstance(body, str) or not body:
+        return body
+    words = body.split()
+    if len(words) <= max_words:
+        return body
+    return " ".join(words[:max_words]).rstrip(" ,;:") + "…"
+
+
 def _cached_at_str(value) -> str:
     """Human-readable 'as of' date for a cached analysis result."""
     if value is None:
@@ -79,7 +90,12 @@ def _cached_at_str(value) -> str:
         return "an earlier run"
 
 
-async def _generate_post_content(topic: str, tone: str = "professional", language: str = "") -> dict:
+async def _generate_post_content(
+    topic: str,
+    tone: str = "professional",
+    language: str = "",
+    max_words: Optional[int] = None,
+) -> dict:
     """Core Gemini post generator.
 
     Converts a topic/prompt into a fully formatted, engaging social media post
@@ -91,6 +107,13 @@ async def _generate_post_content(topic: str, tone: str = "professional", languag
 
     tone_guide = TONE_INSTRUCTIONS.get(tone, TONE_INSTRUCTIONS["professional"])
     lang_rule = _language_rule(language)
+    if max_words is None:
+        length_rule = "Keep the post body concise but complete, between 80 and 200 words."
+        hashtag_rule = "Include 3-5 relevant hashtags naturally in the body."
+    else:
+        length_rule = f"The post body must be no more than {max_words} words. Aim for about {max(15, int(max_words * 0.8))} words, and count the words before returning. The title does not count toward this limit."
+        hashtag_count = "1-2" if max_words <= 40 else "2-3" if max_words <= 70 else "3-5"
+        hashtag_rule = f"Include {hashtag_count} relevant hashtags naturally, within the body word limit."
 
     prompt = f"""{lang_rule}
 You are Brandora, an expert digital marketing content creator. Generate ONE single, high-quality social media post for the topic: "{topic}"
@@ -101,42 +124,69 @@ TONE & STYLE:
 Return a JSON object with this exact structure:
 {{
   "title": "A short catchy campaign title (5-8 words)",
-  "body": "The complete social media post. Write it as ONE unified post that works everywhere. Use engaging hooks, clear value, and a call-to-action. Keep it 80-200 words. Use line breaks for readability. Include 3-5 hashtags naturally woven into the text. Where it feels natural, add tasteful emojis so the post feels vibrant but not spammy."
+  "body": "The complete social media caption. Write it as ONE unified caption that works everywhere. Use an engaging hook, clear value, and a suitable call-to-action. {length_rule} Use line breaks for readability. {hashtag_rule} Where it feels natural, add tasteful emojis so the caption feels vibrant but not spammy."
 }}
 
 CRITICAL RULES:
 - Generate ONE single post body, NOT separate versions per platform
 - The post must work on Facebook, LinkedIn, AND Instagram without modification
 - Use a hook in the first line that grabs attention on any platform
-- Include a clear call-to-action at the end
-- Weave 3-5 relevant hashtags into the text naturally
+- Include a clear call-to-action when it fits the selected length
+- {hashtag_rule}
+- Follow the selected word limit exactly; do not add filler to make the caption longer
 - Add a few tasteful emojis where they improve the tone
 - Make it feel authentic and human-written
 - Return ONLY valid JSON, no markdown code blocks"""
 
     try:
+        request_payload = {
+            "model": GEMINI_TEXT_MODEL,
+            "messages": [
+                {"role": "system", "content": "You are a world-class social media marketing expert. Always respond with valid JSON only."},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.8,
+            "max_tokens": limits.CAPTION_MAX_TOKENS,
+        }
         async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(
-                GEMINI_API_URL,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {GEMINI_API_KEY}",
-                },
-                json={
-                    "model": "gemini-3.5-flash-lite",
-                    "messages": [
-                        {"role": "system", "content": "You are a world-class social media marketing expert. Always respond with valid JSON only."},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": 0.8,
-                    "max_tokens": limits.CAPTION_MAX_TOKENS,
-                },
-            )
+            response = None
+            for attempt in range(3):
+                response = await client.post(
+                    GEMINI_API_URL,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {GEMINI_API_KEY}",
+                    },
+                    json=request_payload,
+                )
+                # Gemini returns 503 when the selected model is temporarily
+                # overloaded. Retry that transient provider error with
+                # bounded exponential backoff; don't retry auth/quota errors.
+                if response.status_code != 503 or attempt == 2:
+                    break
+                delay = (1.5 * (2 ** attempt)) + random.uniform(0, 0.5)
+                logger.warning(
+                    "[CONTENT] Gemini temporarily unavailable (model=%s, attempt=%s/3); retrying in %.1fs",
+                    GEMINI_TEXT_MODEL, attempt + 1, delay,
+                )
+                await asyncio.sleep(delay)
 
         print(f"[CONTENT] Gemini API status: {response.status_code}")
 
         if response.status_code != 200:
-            raise HTTPException(status_code=502, detail=f"Gemini API error: {response.text}")
+            provider_message = ""
+            try:
+                provider_message = response.json().get("error", {}).get("message", "")
+            except (ValueError, AttributeError):
+                provider_message = response.text[:500]
+            if response.status_code == 503:
+                logger.error("[CONTENT] Gemini remained unavailable after retries (model=%s): %s", GEMINI_TEXT_MODEL, provider_message)
+                raise HTTPException(
+                    status_code=503,
+                    detail="Gemini is temporarily overloaded. Please wait a minute and try again.",
+                )
+            logger.error("[CONTENT] Gemini request failed (status=%s, model=%s): %s", response.status_code, GEMINI_TEXT_MODEL, provider_message)
+            raise HTTPException(status_code=502, detail=f"Gemini API error ({response.status_code}): {provider_message or 'unknown provider error'}")
 
         data = response.json()
         raw_text = data["choices"][0]["message"]["content"]
@@ -170,8 +220,11 @@ async def generate_content(
     topic: str = Form(...),
     tone: str = Form("professional"),
     language: str = Form(""),
+    max_words: int = Form(60, ge=30, le=100),
 ):
-    print(f"[CONTENT] Generating unified post for topic='{topic}', tone={tone}, language='{language}'")
+    if max_words not in (30, 60, 100):
+        raise HTTPException(status_code=422, detail="Choose a caption length of 30, 60, or 100 words.")
+    print(f"[CONTENT] Generating unified post for topic='{topic}', tone={tone}, language='{language}', max_words={max_words}")
 
     # Cost guard #1: reject oversized input before any API spend.
     limits.validate_input_len(topic, "Topic")
@@ -184,7 +237,8 @@ async def generate_content(
         action="caption_generation", endpoint="POST /api/content/generate",
     )
 
-    content = await _generate_post_content(topic, tone, language)
+    content = await _generate_post_content(topic, tone, language, max_words)
+    content["body"] = _cap_caption_words(content.get("body", ""), max_words)
 
     remaining = await deduct_token(user)
     await record_usage(user, "content_generation", "Generated an AI caption", f"Topic: {topic.strip()[:90]}")
@@ -192,6 +246,7 @@ async def generate_content(
     return {
         "topic": topic,
         "tone": tone,
+        "max_words": max_words,
         "title": content.get("title", ""),
         "body": content.get("body", ""),
         "tokens_left": remaining,

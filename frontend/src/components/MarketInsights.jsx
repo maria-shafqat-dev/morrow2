@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { BarChart3, ExternalLink, Globe2, Lightbulb, Rocket, Search, Target, Trophy } from 'lucide-react';
 import api from '../api/axios';
@@ -13,18 +13,39 @@ const PLATFORM_META = {
   facebook: { badge: 'badge-facebook', label: 'Facebook' },
 };
 
-function MarketInsights() {
-  const { t } = useLanguage();
+function MarketInsights({ user }) {
+  const { t, language } = useLanguage();
   const { draft, setDraft } = useDraft();
   const [activePlatform, setActivePlatform] = useState('facebook');
+
+  useEffect(() => {
+    let alive = true;
+    Promise.allSettled([api.get('/image-studio/brand-profile')]).then(([brandResult]) => {
+      if (!alive) return;
+      const saved = draft.brandProfile || {};
+      const account = user?.profile || {};
+      const brand = brandResult.status === 'fulfilled' ? brandResult.value.data : {};
+      const nextProfile = {
+        ...saved,
+        niche: saved.niche || account.industry || account.business_type || '',
+        audience: saved.audience || '',
+        businessType: saved.businessType || account.business_type || '',
+        offerings: saved.offerings || account.bio || '',
+        location: saved.location || account.location || '',
+        socialAccounts: saved.socialAccounts || account.social_accounts || {},
+      };
+      setDraft({ brandProfile: nextProfile, brandVoice: draft.brandVoice || brand.brand_voice || '' });
+    });
+    return () => { alive = false; };
+  }, []);
 
   const profile = draft.brandProfile || {};
   const setProfile = (key) => (e) => setDraft({ brandProfile: { ...profile, [key]: e.target.value } });
 
   const togglePlatform = (p) => {
-    const current = draft.selectedPlatforms || ['facebook', 'linkedin', 'instagram'];
+    const current = draft.marketingPlatforms || ['facebook', 'linkedin', 'instagram'];
     setDraft({
-      selectedPlatforms: current.includes(p)
+      marketingPlatforms: current.includes(p)
         ? current.filter((x) => x !== p)
         : [...current, p],
     });
@@ -43,8 +64,13 @@ function MarketInsights() {
       formData.append('business_type', (profile.businessType || '').trim());
       formData.append('core_offerings', (profile.offerings || '').trim());
       formData.append('location', (profile.location || '').trim());
+      formData.append('social_accounts', JSON.stringify(profile.socialAccounts || {}));
       formData.append('topic', (draft.marketQuery || '').trim());
-      formData.append('platforms', JSON.stringify(draft.selectedPlatforms || ['facebook', 'linkedin', 'instagram']));
+      formData.append('platforms', JSON.stringify(draft.marketingPlatforms || ['facebook', 'linkedin', 'instagram']));
+      formData.append('brand_voice', (draft.brandVoice || '').trim());
+      formData.append('marketing_goal', draft.marketingGoal || 'brand_awareness');
+      formData.append('plan_weeks', String(draft.marketingWeeks || 4));
+      formData.append('language', language || 'en');
       const { data } = await api.post('/market/competitor-insights', formData, { timeout: 300000 });
       setDraft({ marketData: data });
       toast.success(t('market.scanDone'));
@@ -57,7 +83,7 @@ function MarketInsights() {
     }
   };
 
-  const selectedPlatforms = draft.selectedPlatforms || ['facebook', 'linkedin', 'instagram'];
+  const selectedPlatforms = draft.marketingPlatforms || ['facebook', 'linkedin', 'instagram'];
   const leaders = Array.isArray(draft.marketData?.market_leaders) ? draft.marketData.market_leaders : [];
   const positioning = Array.isArray(draft.marketData?.positioning_advice) ? draft.marketData.positioning_advice : [];
   const tactics = draft.marketData?.platform_tactics || {};
@@ -69,8 +95,8 @@ function MarketInsights() {
         <div className="market-head-title">
           <span className="market-head-icon"><BarChart3 size={22} /></span>
           <div>
-            <h4>{t('market.title')}</h4>
-            <p>{t('market.subtitle')}</p>
+            <h4>Market research &amp; plan</h4>
+            <p>Shape a practical plan around your business, brand voice and current market signals.</p>
           </div>
         </div>
         <span className="market-head-chip"><Globe2 size={14} /> Live market</span>
@@ -81,6 +107,26 @@ function MarketInsights() {
           <div className="form-group market-field market-field-wide">
             <label>{t('market.niche')}</label>
             <input value={profile.niche || ''} onChange={setProfile('niche')} placeholder="e.g. Organic skincare for sensitive skin" />
+          </div>
+          <div className="form-group market-field">
+            <label>Brand voice</label>
+            <input value={draft.brandVoice || ''} onChange={(e) => setDraft({ brandVoice: e.target.value })} placeholder="e.g. Warm, clear and evidence-led" />
+          </div>
+          <div className="form-group market-field">
+            <label>Marketing objective</label>
+            <select value={draft.marketingGoal || 'brand_awareness'} onChange={(e) => setDraft({ marketingGoal: e.target.value })}>
+              <option value="brand_awareness">Build brand awareness</option>
+              <option value="engagement">Grow engagement</option>
+              <option value="leads">Generate leads</option>
+              <option value="sales">Drive sales</option>
+              <option value="community">Build a community</option>
+            </select>
+          </div>
+          <div className="form-group market-field">
+            <label>Plan length</label>
+            <select value={draft.marketingWeeks || 4} onChange={(e) => setDraft({ marketingWeeks: Number(e.target.value) })}>
+              <option value={4}>4 weeks</option><option value={8}>8 weeks</option><option value={12}>12 weeks</option>
+            </select>
           </div>
           <div className="form-group market-field">
             <label>{t('market.audience')}</label>
@@ -133,7 +179,10 @@ function MarketInsights() {
               model: draft.marketData.providers?.analysis?.model || 'Gemini',
               count: draft.marketData.search_meta?.total_raw_results || 0,
             })}</span>
+            {(draft.marketData.search_meta?.public_account_results || 0) > 0 && <span>{draft.marketData.search_meta.public_account_results} public result(s) matched your account references</span>}
           </div>
+
+          {draft.marketData.marketing_plan && <MarketingPlan plan={draft.marketData.marketing_plan} trends={draft.marketData.trend_signals || []} />}
 
           {draft.marketData.market_overview && (
             <div className="market-overview">
@@ -232,6 +281,19 @@ function MarketInsights() {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function MarketingPlan({ plan, trends }) {
+  const pillars = Array.isArray(plan.content_pillars) ? plan.content_pillars : [];
+  const weeks = Array.isArray(plan.weekly_plan) ? plan.weekly_plan : [];
+  return (
+    <section className="marketing-plan-result">
+      <div className="marketing-plan-result__intro"><span>YOUR PLAN</span><h3>{plan.summary || 'A focused plan for your next campaign'}</h3></div>
+      {pillars.length > 0 && <div className="marketing-plan-result__pillars"><h4>Content pillars</h4><div>{pillars.map((item, index) => <span key={index}>{item}</span>)}</div></div>}
+      {weeks.length > 0 && <div className="marketing-plan-result__weeks"><h4>Weekly roadmap</h4>{weeks.map((week, index) => <article key={index}><div><span>{week.week || `Week ${index + 1}`}</span><b>{week.focus}</b></div><ul>{(week.actions || []).map((action, i) => <li key={i}>{action}</li>)}</ul>{week.success_metric && <p>Measure: {week.success_metric}</p>}</article>)}</div>}
+      {trends.length > 0 && <div className="marketing-plan-result__trends"><h4>Current signals</h4>{trends.map((trend, index) => <article key={index}><b>{trend.signal}</b><p>{trend.evidence}</p>{trend.action && <p><strong>Use it:</strong> {trend.action}</p>}{trend.source_url && <a href={trend.source_url} target="_blank" rel="noreferrer">Source{trend.published_date ? ` · ${trend.published_date}` : ''} <ExternalLink size={13} /></a>}</article>)}</div>}
     </section>
   );
 }

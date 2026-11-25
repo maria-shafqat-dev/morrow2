@@ -109,6 +109,7 @@ const en = {
   nav: {
     dashboard: 'Dashboard',
     imageStudio: 'AI Image Studio',
+    marketing: 'Marketing',
     aiResponder: 'AI Responder',
     createPost: 'Create post',
     billing: 'Plans & billing',
@@ -285,6 +286,8 @@ const en = {
   profile: {
     eyebrow: 'Brand identity',
     title: 'Business profile',
+    accountTitle: 'My account',
+    loadError: 'Could not load your account information.',
     subtitle: 'Keep your brand context and publishing channels in one place.',
     edit: 'Edit profile',
     cancel: 'Cancel',

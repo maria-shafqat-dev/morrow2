@@ -4,7 +4,7 @@ import { MODE_META } from './shared';
 
 // Top of the AI Responder page: which mode is live, a toggle to switch it, and
 // the "Pause all auto-replies" kill switch. Every change applies immediately.
-export default function ModeBar({ modes, onUpdate }) {
+export default function ModeBar({ modes, onUpdate, onOpenRules }) {
   const [busy, setBusy] = useState('');
   if (!modes) {
     return <section className="ar-modebar is-loading" aria-busy="true"><Loader2 size={16} className="ar-spin" /> Loading reply mode…</section>;
@@ -19,17 +19,23 @@ export default function ModeBar({ modes, onUpdate }) {
     try { await onUpdate(fields); } finally { setBusy(''); }
   };
 
-  const live = paused ? 'paused' : mode;
-  const headline = paused ? 'Auto-replies are paused' : `${MODE_META[mode].label} is live`;
-  const detail = paused
-    ? 'Nothing is posted automatically. Every comment waits in Needs your attention until you resume.'
-    : MODE_META[mode].desc;
+  const status = !responderOn ? 'off' : paused ? 'paused' : mode;
+  const headline = !responderOn
+    ? 'Auto-responder is off'
+    : paused
+      ? 'Auto-replies are paused'
+      : `${MODE_META[mode].label} is active`;
+  const detail = !responderOn
+    ? `Incoming comments are only logged. ${MODE_META[mode].label} will apply when you turn the auto-responder on.`
+    : paused
+      ? 'Automatic replies are paused. Resume them to apply the selected reply mode.'
+      : MODE_META[mode].desc;
 
   return (
-    <section className={`ar-modebar is-${live}`} aria-label="Reply mode">
+    <section className={`ar-modebar is-${status}`} aria-label="Reply mode">
       <div className="ar-modebar-status" aria-live="polite">
         <span className="ar-modebar-icon" aria-hidden="true">
-          {paused ? <PauseCircle size={20} /> : mode === 'instant' ? <Zap size={20} /> : <ShieldCheck size={20} />}
+          {!responderOn ? <AlertTriangle size={20} /> : paused ? <PauseCircle size={20} /> : mode === 'instant' ? <Zap size={20} /> : <ShieldCheck size={20} />}
         </span>
         <div>
           <strong>{headline}</strong>
@@ -42,7 +48,13 @@ export default function ModeBar({ modes, onUpdate }) {
               {' · see Rules & Replies'}
             </small>
           )}
-          {!responderOn && <small className="warn"><AlertTriangle size={12} /> The auto-responder is off, so incoming comments are only logged. Turn it on in Rules &amp; Replies.</small>}
+          {!responderOn && (
+            <small className="warn">
+              <AlertTriangle size={12} />
+              Enable it in Rules &amp; Replies to handle incoming comments.
+              <button type="button" className="ar-modebar-link" onClick={onOpenRules}>Open Rules &amp; Replies</button>
+            </small>
+          )}
         </div>
       </div>
 

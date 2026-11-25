@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowUpRight, Bot, CalendarClock, CalendarDays, ChevronLeft, ChevronRight,
-  FileText, Film, Lightbulb, Link2, MessageSquareReply, Pause, PenLine, Play, Share2, Users,
+  AlertTriangle, ArrowUpRight, Bot, CalendarClock, CalendarDays, ChevronRight,
+  FileText, Film, Link2, MessageSquareReply, PenLine, Users,
   Image as ImageIcon, LineChart, Sparkles, TrendingUp,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -28,15 +28,28 @@ const CAMPAIGN_SLIDES = [
   { src: campaignImage3, alt: 'Smartwatch campaign: a watch held up in two hands' },
   { src: campaignImage4, alt: 'Watch campaign: a dive watch lit by a beam of light' },
 ];
-const SLIDE_INTERVAL_MS = 5500;
 
-// The four direct links in "Your tools". Each tone has its own fill in Dashboard.css.
-const TOOLS = [
-  { to: '/create', title: 'Create post', text: 'Write and refine content', icon: PenLine, tone: 'create' },
-  { to: '/calendar', title: 'Planner', text: 'View your content calendar', icon: CalendarDays, tone: 'planner' },
-  { to: '/scheduler', title: 'Schedule post', text: 'Choose a date and time', icon: CalendarClock, tone: 'schedule' },
-  { to: '/channels', title: 'Channels', text: 'Connect social accounts', icon: Share2, tone: 'channels' },
-];
+function CampaignSlideshow() {
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setActive((index) => (index + 1) % CAMPAIGN_SLIDES.length), 5500);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <div className="dash-slideshow" role="group" aria-roledescription="carousel" aria-label="Campaign examples">
+      <div className="dash-slideshow__slides">
+        {CAMPAIGN_SLIDES.map((slide, index) => (
+          <img key={slide.src} className={`dash-slideshow__slide dash-slideshow__slide--${index + 1} ${index === active ? 'is-active' : ''}`} src={slide.src} alt="" aria-hidden="true" decoding="async" />
+        ))}
+      </div>
+      <div className="dash-slideshow__controls" aria-label="Campaign images">
+        {CAMPAIGN_SLIDES.map((slide, index) => (
+          <button key={slide.src} type="button" className="dash-slideshow__dot" aria-label={`Show campaign image ${index + 1}`} aria-current={active === index ? 'true' : undefined} onClick={() => setActive(index)} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const POST_STATUS = {
   pending: { tone: 'pending', key: 'dashboard.scheduledStatus', fallback: 'Scheduled' },
@@ -58,19 +71,6 @@ const ACTIVITY_TYPES = {
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-function usePrefersReducedMotion() {
-  const query = '(prefers-reduced-motion: reduce)';
-  const [reduced, setReduced] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const mql = window.matchMedia?.(query);
-    if (!mql) return undefined;
-    const onChange = () => setReduced(mql.matches);
-    mql.addEventListener?.('change', onChange);
-    return () => mql.removeEventListener?.('change', onChange);
-  }, []);
-  return reduced;
-}
-
 function ListSkeleton({ rows = 3 }) {
   return (
     <div className="dash-skeleton" aria-hidden="true">
@@ -87,94 +87,13 @@ function ListSkeleton({ rows = 3 }) {
   );
 }
 
-/**
- * Background slideshow for the hero. Auto-advances unless the viewer prefers
- * reduced motion, has paused it, or is hovering / focused inside it.
- */
-function CampaignSlideshow() {
-  const reducedMotion = usePrefersReducedMotion();
-  const [active, setActive] = useState(0);
-  const [userPaused, setUserPaused] = useState(false);
-  const [hoverPaused, setHoverPaused] = useState(false);
-  const count = CAMPAIGN_SLIDES.length;
-  const playing = !reducedMotion && !userPaused && !hoverPaused;
-
-  useEffect(() => {
-    if (!playing) return undefined;
-    const timer = window.setTimeout(() => setActive((index) => (index + 1) % count), SLIDE_INTERVAL_MS);
-    return () => window.clearTimeout(timer);
-  }, [playing, active, count]);
-
-  const show = (index) => setActive((index + count) % count);
-
-  return (
-    <div
-      className="dash-slideshow"
-      role="group"
-      aria-roledescription="carousel"
-      aria-label="Campaign examples"
-      onMouseEnter={() => setHoverPaused(true)}
-      onMouseLeave={() => setHoverPaused(false)}
-      onFocusCapture={() => setHoverPaused(true)}
-      onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setHoverPaused(false); }}
-    >
-      <div className="dash-slideshow__slides">
-        {CAMPAIGN_SLIDES.map((slide, index) => (
-          <img
-            key={slide.src}
-            className={`dash-slideshow__slide dash-slideshow__slide--${index + 1} ${index === active ? 'is-active' : ''}`}
-            src={slide.src}
-            alt={index === active ? slide.alt : ''}
-            aria-hidden={index === active ? undefined : 'true'}
-            decoding="async"
-            loading={index === 0 ? 'eager' : 'lazy'}
-          />
-        ))}
-      </div>
-      <div className="dash-slideshow__controls">
-        <button type="button" className="dash-slideshow__btn" aria-label="Previous campaign image" onClick={() => show(active - 1)}>
-          <ChevronLeft size={18} aria-hidden="true" />
-        </button>
-        <div className="dash-slideshow__dots">
-          {CAMPAIGN_SLIDES.map((_, index) => (
-            <button
-              key={index}
-              type="button"
-              className="dash-slideshow__dot"
-              aria-label={`Show campaign image ${index + 1}`}
-              aria-current={active === index ? 'true' : undefined}
-              onClick={() => show(index)}
-            />
-          ))}
-        </div>
-        <button type="button" className="dash-slideshow__btn" aria-label="Next campaign image" onClick={() => show(active + 1)}>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-        {!reducedMotion && (
-          <button
-            type="button"
-            className="dash-slideshow__btn dash-slideshow__btn--toggle"
-            aria-label={userPaused ? 'Play slideshow' : 'Pause slideshow'}
-            onClick={() => setUserPaused((value) => !value)}
-          >
-            {userPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-          </button>
-        )}
-      </div>
-      <p className="m-sr-only" aria-live={playing ? 'off' : 'polite'}>
-        {`Image ${active + 1} of ${count}: ${CAMPAIGN_SLIDES[active].alt}`}
-      </p>
-    </div>
-  );
-}
-
 function DashboardHero({ greeting, lead, connectedCount }) {
   return (
     <section className="dash-hero" aria-labelledby="dash-hero-title">
       <CampaignSlideshow />
       <div className="dash-hero__copy">
-        <p className="dash-hero__eyebrow"><Sparkles size={15} aria-hidden="true" /> {greeting}</p>
-        <h1 id="dash-hero-title" className="dash-hero__title">Start with your next post</h1>
+        <p className="dash-hero__eyebrow">{greeting}</p>
+        <h1 id="dash-hero-title" className="dash-hero__title">Your workspace, at a glance</h1>
         <p className="dash-hero__lead">{lead}</p>
         <div className="dash-hero__actions">
           <Button as={Link} to="/create" icon={PenLine} className="dash-hero__cta morrow-yellow-action">Create post</Button>
@@ -185,30 +104,6 @@ function DashboardHero({ greeting, lead, connectedCount }) {
           )}
         </div>
       </div>
-    </section>
-  );
-}
-
-function ToolCards() {
-  return (
-    <section className="dash-tools" aria-labelledby="dash-tools-title">
-      <div className="dash-section-head">
-        <h2 id="dash-tools-title">Your tools</h2>
-        <p>Choose where to go next</p>
-      </div>
-      <ul className="dash-tools__grid">
-        {TOOLS.map(({ to, title, text, icon: Icon, tone }) => (
-          <li key={to}>
-            <Link to={to} className={`dash-tool dash-tool--${tone}`}>
-              <span className="dash-tool__icon" aria-hidden="true"><Icon size={24} strokeWidth={1.9} /></span>
-              <ArrowUpRight className="dash-tool__arrow" size={20} aria-hidden="true" />
-              <span className="dash-tool__title">{title}</span>
-              <span className="dash-tool__text">{text}</span>
-              <Icon className="dash-tool__watermark" size={112} strokeWidth={1.25} aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -261,9 +156,10 @@ function UpcomingCard({ posts, allPosts, loading }) {
   const visible = filter === 'all' ? posts : allPosts.filter((p) => p.status === filter);
   const count = (key) => (key === 'all' ? posts.length : allPosts.filter((p) => p.status === key).length);
   return (
-    <Card as="section" className="dash-card" aria-labelledby="dash-upcoming-title">
+    <Card as="section" className="dash-card dash-queue" aria-labelledby="dash-upcoming-title">
       <CardHeader
         id="dash-upcoming-title"
+        icon={CalendarDays}
         title="Post queue"
         subtitle="Scheduled posts and delivery issues"
         action={<Button as={Link} to="/calendar" variant="secondary" size="sm" iconRight={ChevronRight}>Open planner</Button>}
@@ -351,8 +247,8 @@ function WeekPlanner({ posts, loading }) {
   const range = `${start.toLocaleDateString(language, { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString(language, { month: 'short', day: 'numeric' })}`;
 
   return (
-    <Card as="section" className="dash-card" aria-labelledby="dash-week-title">
-      <CardHeader id="dash-week-title" title={t('dashboard.weeklyPlanner') || 'Week Planner'} subtitle={range} />
+    <Card as="section" className="dash-card dash-weekly" aria-labelledby="dash-week-title">
+      <CardHeader id="dash-week-title" icon={CalendarClock} title={t('dashboard.weeklyPlanner') || 'Week Planner'} subtitle={range} />
       {loading ? <Skeleton height={72} /> : (
         <ol className="dash-week">
           {days.map((day) => {
@@ -394,6 +290,7 @@ function ChannelsCard({ accounts, loading, onConnect, onDisconnect }) {
     <Card as="section" className="dash-card dash-channels" aria-labelledby="dash-channels-title">
       <CardHeader
         id="dash-channels-title"
+        icon={Users}
         title={t('dashboard.channelsLabel') || 'Connected Channels'}
         subtitle={loading ? ' ' : t('dashboard.channelsSummary', { connected, total: accounts.length || 4 })}
         action={<Button as={Link} to="/channels" variant="secondary" size="sm" iconRight={ChevronRight}>Manage</Button>}
@@ -421,14 +318,15 @@ function ChannelsCard({ accounts, loading, onConnect, onDisconnect }) {
                   <p className="dash-channel__status">{t('dashboard.awaitingConnection') || 'Not connected'}</p>
                 )}
               </div>
-              <button
-                type="button"
-                role="switch"
-                className="m-switch"
-                aria-checked={!!account.connected}
-                aria-label={`${platformLabel(account.platform)}: ${account.connected ? (t('common.disconnect') || 'Disconnect') : (t('common.connect') || 'Connect')}`}
-                onClick={() => (account.connected ? onDisconnect(account.platform) : onConnect(account.platform))}
-              />
+              {account.connected ? (
+                <button type="button" className="dash-channel__action is-connected" onClick={() => onDisconnect(account.platform)}>
+                  <span className="dash-channel__action-dot" aria-hidden="true" />Disconnect
+                </button>
+              ) : (
+                <button type="button" className="dash-channel__action" onClick={() => onConnect(account.platform)}>
+                  Connect <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -449,11 +347,11 @@ function NextStepsCard({ loading, connectedCount, failedCount, pendingReplies })
   if (pendingReplies > 0) {
     steps.push({ key: 'replies', icon: MessageSquareReply, tone: 'purple', title: `${plural(pendingReplies, 'reply', 'replies')} waiting for approval`, text: 'Review AI drafts before they are sent.', to: '/ai-responder' });
   }
+  if (steps.length === 0) return null;
   return (
     <Card as="section" className="dash-card dash-guide" aria-labelledby="dash-guide-title">
       <CardHeader id="dash-guide-title" title={steps.length ? 'Next steps' : 'Planning tip'} subtitle={steps.length ? 'Things that need your attention' : undefined} />
-      {steps.length > 0 && (
-        <ul className="dash-guide__list">
+      <ul className="dash-guide__list">
           {steps.map(({ key, icon: Icon, tone, title, text, to }) => (
             <li key={key}>
               <Link to={to} className={`dash-guide__item dash-guide__item--${tone}`}>
@@ -463,12 +361,7 @@ function NextStepsCard({ loading, connectedCount, failedCount, pendingReplies })
               </Link>
             </li>
           ))}
-        </ul>
-      )}
-      <div className="dash-tip">
-        <span className="dash-tip__icon" aria-hidden="true"><Lightbulb size={18} /></span>
-        <p>Spread posts across the week, then review the queue in Planner before they go live.</p>
-      </div>
+      </ul>
     </Card>
   );
 }
@@ -578,7 +471,7 @@ export default function Dashboard({ user, onLogout }) {
   );
 
   const displayName = (me?.username || '').split('@')[0];
-  const firstRun = !workspaceLoading && !loading && activity.length === 0 && posts.length === 0 && connectedCount === 0;
+  const firstRun = !workspaceLoading && !loading && posts.length === 0 && connectedCount === 0;
   const welcomeBack = t('dashboard.welcome') || 'Welcome back';
   const greeting = firstRun ? 'Welcome to Morrow' : displayName ? `${welcomeBack}, ${displayName}` : welcomeBack;
   let lead = 'Write a draft, polish it with AI, then choose when it goes live. Connect a social account whenever you are ready to publish.';
@@ -593,8 +486,6 @@ export default function Dashboard({ user, onLogout }) {
       <WorkspaceShell user={me} onLogout={onLogout} active="dashboard">
         <div className="m-page dash">
           <DashboardHero greeting={greeting} lead={lead} connectedCount={loading ? 1 : connectedCount} />
-          <ToolCards />
-
           <div className="dash-grid dash-grid--dashboard">
             <div className="dash-col">
               <UpcomingCard posts={queuePosts} allPosts={posts} loading={workspaceLoading} />

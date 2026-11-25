@@ -1,0 +1,189 @@
+.marketing-page {
+  --mk-ink: #282820;
+  --mk-muted: #77766d;
+  --mk-accent: #526548;
+  --mk-accent-dark: #3c4c34;
+  --mk-accent-wash: #edf1e8;
+  --mk-paper: #fbfaf6;
+  --mk-line: #e9e5da;
+  max-width: 1240px;
+  color: var(--mk-ink);
+}
+.m-content--marketing { background:#f7f6f0; }
+
+.marketing-page .m-page-header { align-items: flex-end; margin-bottom: 25px; }
+.marketing-page .m-page-header__eyebrow { display: inline-flex; margin-bottom: 9px; color: var(--mk-accent); font-size: .68rem; letter-spacing: .13em; text-transform: uppercase; }
+.marketing-page .m-page-header__title { color: var(--mk-ink); font-size: clamp(2rem,3.5vw,2.65rem); letter-spacing: -.045em; }
+.marketing-page .m-page-header__subtitle { max-width: 650px; margin-top: 8px; color: var(--mk-muted); font-size: .93rem; line-height: 1.55; }
+.marketing-manage-link, .marketing-overview a, .marketing-analytics a { display:inline-flex; align-items:center; gap:7px; color:var(--mk-accent); font-size:.82rem; font-weight:650; text-decoration:none; transition:color .16s ease; }
+.marketing-manage-link:hover, .marketing-overview a:hover, .marketing-analytics a:hover { color:var(--mk-accent-dark); }
+
+.marketing-overview { display:grid; grid-template-columns:1fr 1fr; gap:13px; margin:0 0 13px; }
+.marketing-overview__brand, .marketing-overview__signal { display:flex; align-items:center; gap:14px; min-width:0; min-height:105px; padding:18px 19px; border:1px solid var(--mk-line); border-radius:15px; background:#fff; box-shadow:0 4px 16px rgb(54 48 33 / 3%); }
+.marketing-overview__icon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:var(--mk-accent-wash); color:var(--mk-accent); }
+.marketing-overview__brand div:nth-child(2), .marketing-overview__signal div:nth-child(2) { min-width:0; flex:1; }
+.marketing-overview__brand span, .marketing-overview__signal span { display:block; margin-bottom:5px; color:#8b887b; font-size:.64rem; font-weight:750; letter-spacing:.1em; }
+.marketing-overview__brand strong, .marketing-overview__signal strong { display:block; overflow:hidden; color:var(--mk-ink); font-size:.98rem; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+.marketing-overview__brand p, .marketing-overview__signal p { margin:4px 0 0; color:var(--mk-muted); font-size:.77rem; line-height:1.45; }
+.marketing-overview__brand a, .marketing-overview__signal a { flex:0 0 auto; }
+.marketing-overview__note { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding:13px 16px; border:1px solid #e9e5d7; border-radius:13px; background:#f4f1e7; color:#625f52; }
+.marketing-overview__note svg { flex:0 0 auto; color:#8c7845; }
+.marketing-overview__note p { flex:1; margin:0; font-size:.79rem; line-height:1.5; }
+.marketing-overview__note a { flex:0 0 auto; margin-left:auto; white-space:nowrap; }
+
+.marketing-analytics { display:flex; align-items:flex-start; gap:13px; margin-bottom:18px; padding:17px 19px; border:1px solid var(--mk-line); border-radius:15px; background:#fff; box-shadow:0 4px 16px rgb(54 48 33 / 3%); }
+.marketing-analytics__icon { display:grid; place-items:center; width:39px; height:39px; flex:0 0 39px; border-radius:11px; background:#f1efe8; color:#77715e; }
+.marketing-analytics div:nth-child(2) { flex:1; }
+.marketing-analytics h2 { margin:1px 0 5px; color:var(--mk-ink); font-size:.9rem; font-weight:650; }
+.marketing-analytics p { max-width:820px; margin:0; color:var(--mk-muted); font-size:.78rem; line-height:1.6; }
+.marketing-analytics a { flex:0 0 auto; margin-top:3px; }
+
+/* The research area is intentionally quieter than the result cards. */
+.marketing-page .market-panel { position:relative; overflow:hidden; margin-top:19px; padding:24px; border:1px solid var(--mk-line); border-radius:18px; background:#fff; box-shadow:0 8px 26px rgb(54 48 33 / 4%); }
+.marketing-page .market-panel::before { display:none; }
+.marketing-page .market-head { align-items:center; padding-bottom:19px; border-bottom:1px solid var(--mk-line); }
+.marketing-page .market-head-title { align-items:center; gap:13px; }
+.marketing-page .market-head-icon { width:43px; height:43px; border:0; border-radius:13px; background:var(--mk-accent-wash); color:var(--mk-accent); }
+.marketing-page .market-head h4 { color:var(--mk-ink); font-size:1.12rem; letter-spacing:-.025em; }
+.marketing-page .market-head p { margin-top:5px; color:var(--mk-muted); font-size:.8rem; }
+.marketing-page .market-head-chip { padding:7px 11px; border:1px solid #e5e6dc; background:#f5f5ef; color:#5e6c51; font-size:.71rem; font-weight:650; }
+.marketing-page .market-form { padding-top:19px; }
+.marketing-page .market-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:17px 16px; }
+.marketing-page .market-field { grid-column:auto; }
+.marketing-page .market-field-wide { grid-column:1/-1; }
+.marketing-page .market-field label, .marketing-page .market-platform-block label { margin-bottom:7px; color:#77766d; font-size:.66rem; font-weight:750; letter-spacing:.075em; }
+.marketing-page .market-field input, .marketing-page .market-field select { width:100%; min-height:45px; padding:0 13px; border:1px solid #e5e1d7; border-radius:10px; outline:0; background:var(--mk-paper); color:var(--mk-ink); font:inherit; font-size:.84rem; transition:border-color .16s ease,box-shadow .16s ease,background .16s ease; }
+.marketing-page .market-field input::placeholder { color:#a09d92; }
+.marketing-page .market-field input:focus, .marketing-page .market-field select:focus { border-color:#89967d; background:#fff; box-shadow:0 0 0 3px rgb(82 101 72 / 10%); }
+.marketing-page .market-controls { align-items:flex-end; margin-top:20px; padding-top:18px; border-top:1px solid var(--mk-line); }
+.marketing-page .market-platform-block label { margin-bottom:9px; }
+.marketing-page .market-platform-row { gap:8px; }
+.marketing-page .market-platform-pill { min-height:40px; padding:0 13px; border-color:#e5e1d7; border-radius:10px; background:#fff; color:#625f56; font-size:.78rem; font-weight:600; }
+.marketing-page .market-platform-pill:hover { border-color:#b8c2ae; background:#fafbf8; }
+.marketing-page .market-platform-pill.active { border-color:#819077; background:var(--mk-accent-wash); color:#3e5037; }
+.marketing-page .market-platform-dot { width:8px; height:8px; }
+.marketing-page .market-controls > .btn { min-height:45px; padding:0 18px; border:0; border-radius:10px; background:var(--mk-accent); color:#fff; box-shadow:none; font-size:.84rem; font-weight:650; transition:transform .16s ease,background .16s ease,box-shadow .16s ease; }
+.marketing-page .market-controls > .btn:hover:not(:disabled) { transform:translateY(-1px); background:var(--mk-accent-dark); box-shadow:0 6px 15px rgb(60 76 52 / 18%); }
+.marketing-page .market-controls > .btn:disabled { opacity:.58; }
+.marketing-page .market-scan-meta { padding:10px 12px; border-color:var(--mk-line); border-radius:10px; background:#f8f7f2; color:var(--mk-muted); }
+.marketing-page .market-scan-meta span { border-color:#e8e4d9; background:#fff; }
+.marketing-page .market-scan-meta .live-chip { color:#526548; }
+.marketing-page .market-overview { border-color:#e5e1d7; background:#f7f5ee; }
+.marketing-page .market-overview strong { color:var(--mk-accent-dark); }
+.marketing-page .strategy-section { border-color:var(--mk-line); background:#fff; }
+.marketing-page .strategy-section-icon { background:var(--mk-accent-wash); color:var(--mk-accent); }
+.marketing-page .market-leader-card { border-color:var(--mk-line); background:#fbfaf6; }
+.marketing-page .market-leader-card:hover { border-color:#c9cdbd; }
+.marketing-page .market-leader-row, .marketing-page .market-text-list { color:#55564e; }
+.marketing-page .market-leader-link { color:var(--mk-accent); }
+
+.marketing-plan-result { display:grid; gap:20px; margin:15px 0 8px; padding:23px; border:1px solid #e4e1d6; border-radius:15px; background:linear-gradient(145deg,#f5f4ec,#fff 62%); }
+.marketing-plan-result__intro span { color:#68765b; font-size:.65rem; font-weight:750; letter-spacing:.13em; }
+.marketing-plan-result__intro h3 { max-width:850px; margin:7px 0 0; color:var(--mk-ink); font-size:1.18rem; line-height:1.5; }
+.marketing-plan-result h4 { margin:0 0 10px; color:var(--mk-ink); font-size:.9rem; }
+.marketing-plan-result__pillars>div { display:flex; flex-wrap:wrap; gap:8px; }
+.marketing-plan-result__pillars span { padding:7px 11px; border:1px solid #e6e2d7; border-radius:999px; background:#fff; color:#55564e; font-size:.78rem; }
+.marketing-plan-result__weeks { display:grid; gap:9px; }
+.marketing-plan-result__weeks article, .marketing-plan-result__trends article { padding:14px 15px; border:1px solid #e7e3d9; border-radius:11px; background:#fff; }
+.marketing-plan-result__weeks article>div { display:flex; align-items:center; gap:10px; }
+.marketing-plan-result__weeks article>div span { min-width:58px; color:#69775d; font-size:.7rem; font-weight:750; text-transform:uppercase; }
+.marketing-plan-result__weeks article>div b { color:var(--mk-ink); font-size:.86rem; }
+.marketing-plan-result__weeks ul { display:grid; gap:5px; margin:10px 0; padding-left:20px; color:#55564e; font-size:.8rem; }
+.marketing-plan-result__weeks article p { margin:0; color:var(--mk-muted); font-size:.75rem; }
+.marketing-plan-result__trends { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.marketing-plan-result__trends h4 { grid-column:1/-1; margin-bottom:0; }
+.marketing-plan-result__trends article>b { color:var(--mk-ink); font-size:.84rem; }
+.marketing-plan-result__trends p { margin:7px 0 0; color:#625f56; font-size:.78rem; line-height:1.5; }
+.marketing-plan-result__trends a { display:inline-flex; align-items:center; gap:5px; margin-top:10px; color:var(--mk-accent); font-size:.74rem; font-weight:650; text-decoration:none; }
+
+@media(max-width:760px) {
+  .marketing-page .m-page-header { align-items:flex-start; }
+  .marketing-overview { grid-template-columns:1fr; }
+  .marketing-overview__note { grid-column:auto; flex-wrap:wrap; }
+  .marketing-overview__note a { margin-left:30px; }
+  .marketing-analytics { flex-wrap:wrap; }
+  .marketing-analytics a { margin-left:52px; }
+  .marketing-page .market-panel { padding:17px; }
+  .marketing-page .market-grid { grid-template-columns:1fr; gap:14px; }
+  .marketing-page .market-field-wide { grid-column:auto; }
+  .marketing-page .market-controls { align-items:stretch; flex-direction:column; }
+  .marketing-page .market-controls > .btn { width:100%; }
+  .marketing-plan-result__trends { grid-template-columns:1fr; }
+  .marketing-plan-result__trends h4 { grid-column:auto; }
+}
+
+/* Final brand alignment: keep the marketing workspace in the same visual
+   language as the rest of Morrow while retaining its quieter editorial layout. */
+.marketing-page {
+  --mk-ink: var(--text);
+  --mk-muted: var(--text-muted);
+  --mk-accent: var(--accent-text);
+  --mk-accent-dark: var(--accent-2-text);
+  --mk-accent-wash: var(--accent-soft);
+  --mk-paper: var(--surface-2);
+  --mk-line: var(--border);
+  color: var(--text);
+}
+.m-content--marketing { background: var(--bg); }
+.marketing-page .m-page-header__title,
+.marketing-page .marketing-overview__brand strong,
+.marketing-page .marketing-overview__signal strong,
+.marketing-page .marketing-analytics h2,
+.marketing-page .marketing-plan-result :is(h3, h4),
+.marketing-page .marketing-plan-result__weeks article > div b,
+.marketing-page .marketing-plan-result__trends article > b { color: var(--text); }
+.marketing-page :is(.marketing-overview__brand, .marketing-overview__signal, .marketing-analytics,
+  .market-panel, .strategy-section, .market-leader-card, .marketing-plan-result,
+  .marketing-plan-result__weeks article, .marketing-plan-result__trends article) {
+  border-color: var(--border);
+  box-shadow: var(--shadow-card);
+}
+.marketing-page :is(.marketing-overview__brand, .marketing-overview__signal, .marketing-analytics,
+  .market-panel, .strategy-section, .marketing-plan-result__weeks article, .marketing-plan-result__trends article) {
+  background: var(--surface);
+}
+.marketing-page .marketing-overview__note {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  background: var(--accent-soft);
+  color: var(--text-body);
+}
+.marketing-page :is(.marketing-overview__icon, .marketing-analytics__icon, .market-head-icon,
+  .strategy-section-icon) { background: var(--accent-soft); color: var(--accent-text); }
+.marketing-page .market-panel .market-head-chip,
+.marketing-page .market-scan-meta { border-color: var(--border); background: var(--surface-2); color: var(--text-body); }
+.marketing-page .market-field :is(input, select) {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.marketing-page .market-field :is(input, select):focus {
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.marketing-page .market-platform-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.marketing-page .market-controls > .btn {
+  border: 1px solid color-mix(in srgb, var(--highlight) 70%, transparent);
+  background: var(--highlight-gradient);
+  color: var(--on-highlight);
+}
+.marketing-page .market-controls > .btn:hover:not(:disabled) { background: var(--highlight-gradient-hover); }
+.marketing-page .marketing-plan-result {
+  border-radius: var(--radius-card);
+  background: linear-gradient(145deg, var(--accent-soft), var(--surface) 58%);
+}
+.marketing-page .marketing-plan-result__pillars span { border-color: var(--border); color: var(--text-body); }
+.marketing-page :is(.marketing-manage-link, .marketing-overview a, .marketing-analytics a,
+  .market-leader-link, .marketing-plan-result__trends a) { color: var(--accent-text); }
+.marketing-page :is(a, button, input, select):focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .marketing-page .marketing-overview__brand,
+  .marketing-page .marketing-overview__signal { align-items: flex-start; flex-wrap: wrap; }
+  .marketing-page .marketing-overview__brand a,
+  .marketing-page .marketing-overview__signal a { margin-inline-start: 54px; }
+  .marketing-page .marketing-analytics { align-items: flex-start; }
+}

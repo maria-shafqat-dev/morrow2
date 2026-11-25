@@ -1,5 +1,17 @@
-// Platform identity without brand icon sets (lucide only): a monogram on a
-// tile tinted with the platform colour. Text stays --text, so it passes AA.
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok } from 'react-icons/fa';
+
+const PLATFORM_ICONS = {
+  instagram: FaInstagram,
+  facebook: FaFacebookF,
+  linkedin: FaLinkedinIn,
+  tiktok: FaTiktok,
+};
+
+export function PlatformIcon({ platform, ...props }) {
+  const Icon = PLATFORM_ICONS[platform];
+  return Icon ? <Icon aria-hidden="true" focusable="false" {...props} /> : null;
+}
+
 export const PLATFORMS = {
   instagram: { label: 'Instagram', short: 'IG' },
   facebook: { label: 'Facebook', short: 'FB' },
@@ -20,7 +32,7 @@ export default function PlatformTile({ platform, size = 'md', showTitle = true }
       aria-label={meta.label}
       role="img"
     >
-      {meta.short}
+      {PLATFORM_ICONS[platform] ? <PlatformIcon platform={platform} className="m-platform__icon" /> : meta.short}
     </span>
   );
 }
