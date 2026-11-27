@@ -28,6 +28,7 @@ venv/
 env/
 ENV/
 .venv
+backend/.venv-stale/
 
 # Node
 node_modules/
