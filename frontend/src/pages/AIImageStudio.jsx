@@ -18,9 +18,11 @@ const DEFAULT_PROFILE = {
 const CANVA_PENDING_IMAGE = 'morrow.canva.pending-image';
 
 const PROVIDER_LABELS = {
-  pollinations: { name: 'Pollinations', model: 'Flux image generation', description: 'Fast creative images with the Pollinations image model.' },
-  gemini: { name: 'Gemini', model: 'Nano Banana', description: 'Gemini image generation with your logo as a visual reference.' },
+  pollinations: { name: 'Morrow Spark', detail: 'Fast concepts', description: 'Explore ideas quickly with expressive, social-ready visuals.' },
+  gemini: { name: 'Morrow Plus', detail: 'Brand-guided', description: 'Create polished visuals guided by your brand and uploaded logo.' },
 };
+
+const CREATIVE_ENGINE_NAMES = { pollinations: 'Morrow Spark', gemini: 'Morrow Plus' };
 
 export default function AIImageStudio({ user, onLogout }) {
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
@@ -253,7 +255,7 @@ export default function AIImageStudio({ user, onLogout }) {
         <PageHeader
           eyebrow="Create on brand"
           title="AI Image Studio"
-          subtitle="Bring your brand kit into every image. Upload your logo, set your colors and voice, then choose an image model."
+          subtitle="Shape a visual direction, bring in your brand kit, and create a ready-to-use image."
           actions={canvaStatus.connected ? (
             <div className="ais-header-actions"><span className="ais-connected"><span /> Canva connected</span><Button variant="secondary" onClick={connectCanva}>Reconnect</Button></div>
           ) : canvaStatus.configured ? (
@@ -307,19 +309,20 @@ export default function AIImageStudio({ user, onLogout }) {
                   <div><h2>Make an image</h2><p>Tell Morrow what you want to create</p></div>
                 </div>
                 <label className="ais-field"><span>Image idea</span><textarea rows="4" value={prompt} maxLength={3000} onChange={(event) => setPrompt(event.target.value)} placeholder="A launch post for our new matcha skincare line, with a calm morning routine…" /></label>
-                <div className="ais-provider-label">Choose a model</div>
+                <div className="ais-provider-label">Choose a creative style</div>
                 <div className="ais-provider-grid">
                   {Object.entries(PROVIDER_LABELS).map(([key, item]) => {
                     const state = providers[key] || {};
                     return (
                       <button key={key} type="button" className={`ais-provider ${provider === key ? 'is-selected' : ''}`} onClick={() => setProvider(key)} disabled={!state.available} aria-pressed={provider === key}>
                         <span className="ais-provider-radio" />
-                        <span className="ais-provider-copy"><strong>{item.name}</strong><span>{state.model || item.model}</span><small>{state.available ? item.description : state.reason || 'Not configured yet'}</small></span>
+                        <span className="ais-provider-copy"><strong>{item.name}</strong><span>{item.detail}</span><small>{state.available ? item.description : 'Temporarily unavailable'}</small></span>
+                        <Sparkles className="ais-provider-spark" size={17} aria-hidden="true" />
                       </button>
                     );
                   })}
                 </div>
-                {!pollinations.configured && !gemini.configured && <p className="ais-provider-warning">Add a Pollinations or Gemini API key to backend/.env before generating images.</p>}
+                {!pollinations.configured && !gemini.configured && <p className="ais-provider-warning">Image generation is not configured yet. Add an image API key in your backend settings.</p>}
                 <Button type="submit" variant="primary" icon={generating ? LoaderCircle : Sparkles} disabled={generating || !prompt.trim() || !providers[provider]?.available} className={`ais-generate-button ${generating ? 'is-generating' : ''}`}>
                   {generating ? 'Creating your image…' : 'Generate image'}
                 </Button>
@@ -328,7 +331,7 @@ export default function AIImageStudio({ user, onLogout }) {
               <section className={`ais-panel ais-result-panel ${outputUrl ? 'has-result' : ''}`} aria-live="polite">
                 {outputUrl ? (
                   <>
-                    <div className="ais-result-head"><div><span className="ais-result-kicker">Your creation</span><h2>Ready to use</h2></div><a className="ais-download" href={outputUrl} download="morrow-branded-image.png" aria-label="Download image"><Download size={18} /></a></div>
+                    <div className="ais-result-head"><div><span className="ais-result-kicker">Your creation</span><h2>Ready to use</h2></div></div>
                     <SocialPostPreview
                       name={profile.brand_name || user?.profile?.business_name || user?.display_name || user?.username?.split('@')[0] || 'Your account'}
                       avatar={profile.logo_url || user?.avatar_url}
@@ -339,6 +342,7 @@ export default function AIImageStudio({ user, onLogout }) {
                       onCaptionChange={setPostCaption}
                     />
                     <div className="ais-result-actions">
+                      <a className="m-btn m-btn--primary ais-save-image" href={outputUrl} download="morrow-branded-image.png"><Download size={17} aria-hidden="true" /> Save image</a>
                       {canvaStatus.configured && <Button variant="secondary" icon={canvaBusy ? LoaderCircle : ImagePlus} onClick={makeEditable} disabled={canvaBusy}>{canvaBusy ? 'Sending image to Canva…' : canvaStatus.connected ? 'Edit in Canva' : 'Connect Canva to edit'}</Button>}
                       {editUrl && <a className="m-btn m-btn--primary" href={editUrl} target="_blank" rel="noreferrer">Open in Canva</a>}
                     </div>
@@ -369,7 +373,7 @@ export default function AIImageStudio({ user, onLogout }) {
               {libraryImages.map((image) => (
                 <article className="ais-library-card" key={image.id}>
                   <img src={image.url} alt={image.prompt || 'Generated image'} loading="lazy" />
-                  <div className="ais-library-card__info"><strong>{image.prompt || 'Generated image'}</strong><span>{image.provider} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</span></div>
+                  <div className="ais-library-card__info"><strong>{image.prompt || 'Generated image'}</strong><span>{CREATIVE_ENGINE_NAMES[image.provider] || 'Morrow Image'} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</span></div>
                   <button type="button" className="ais-library-delete" aria-label="Delete image" onClick={() => deleteLibraryImage(image)}><Trash2 size={16} /></button>
                 </article>
               ))}

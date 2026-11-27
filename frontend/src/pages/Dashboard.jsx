@@ -71,6 +71,25 @@ const ACTIVITY_TYPES = {
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
+function marketingAdvice(profile, posts, upcoming, failedCount) {
+  const hasBusiness = Boolean(profile?.business_name?.trim());
+  const niche = profile?.industry?.trim() || profile?.business_type?.trim();
+  const published = posts.filter((post) => post.status === 'published').length;
+
+  if (!hasBusiness) return 'Add your business details in Business Profile to get advice tailored to your brand and audience.';
+  if (failedCount > 0) return `Review ${plural(failedCount, 'failed post', 'failed posts')} before planning more content, so your publishing cadence stays reliable.`;
+  if (published === 0) {
+    return `${niche ? `For ${niche}, ` : ''}publish a few varied posts first, then use the response patterns to learn which topics your audience values.`;
+  }
+  if (upcoming.length >= 3) {
+    return 'Your queue is well stocked. Keep a mix of helpful and promotional posts, then compare audience response before adding more.';
+  }
+  if (upcoming.length === 0) {
+    return `You have ${plural(published, 'published post', 'published posts')} and none queued. Schedule a steady next post, then compare its response with your recent content.`;
+  }
+  return `Keep your current posting rhythm and review responses to your ${plural(published, 'published post', 'published posts')} before choosing the next topic.`;
+}
+
 function ListSkeleton({ rows = 3 }) {
   return (
     <div className="dash-skeleton" aria-hidden="true">
@@ -94,7 +113,10 @@ function DashboardHero({ greeting, lead, connectedCount }) {
       <div className="dash-hero__copy">
         <p className="dash-hero__eyebrow">{greeting}</p>
         <h1 id="dash-hero-title" className="dash-hero__title">Your workspace, at a glance</h1>
-        <p className="dash-hero__lead">{lead}</p>
+        <div className="dash-hero__advice">
+          <span>MARKETING ADVICE</span>
+          <p className="dash-hero__lead">{lead}</p>
+        </div>
         <div className="dash-hero__actions">
           <Button as={Link} to="/create" icon={PenLine} className="dash-hero__cta morrow-yellow-action">Create post</Button>
           {connectedCount === 0 ? (
@@ -474,12 +496,7 @@ export default function Dashboard({ user, onLogout }) {
   const firstRun = !workspaceLoading && !loading && posts.length === 0 && connectedCount === 0;
   const welcomeBack = t('dashboard.welcome') || 'Welcome back';
   const greeting = firstRun ? 'Welcome to Morrow' : displayName ? `${welcomeBack}, ${displayName}` : welcomeBack;
-  let lead = 'Write a draft, polish it with AI, then choose when it goes live. Connect a social account whenever you are ready to publish.';
-  if (!firstRun && upcoming.length > 0) {
-    lead = `You have ${plural(upcoming.length, 'post', 'posts')} lined up. Create something new, or review your queue in the planner.`;
-  } else if (!firstRun && !workspaceLoading) {
-    lead = 'Nothing is scheduled yet. Draft a post and pick a time that suits your audience.';
-  }
+  const lead = marketingAdvice(me?.profile, posts, upcoming, failedPosts.length);
 
   return (
     <>

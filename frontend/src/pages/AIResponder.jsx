@@ -12,6 +12,7 @@ import ChannelHealth from '../components/responder/ChannelHealth';
 import InboundLog from '../components/responder/InboundLog';
 import { MODE_META, PLATFORM_META, ResponderPlatformsContext, joinNames } from '../components/responder/shared';
 import '../components/responder/responder.css';
+import './AIResponder.css';
 
 const TABS = [
   { id: 'persona', label: 'Rules & Replies' },
@@ -115,6 +116,7 @@ export default function AIResponder({ user, onLogout }) {
       <ResponderPlatformsContext.Provider value={platformInfo}>
       <div className="m-page ar-page">
         <header className="ar-hero">
+          <span className="ar-page-kicker">MORROW · ENGAGEMENT</span>
           <h1>Auto-Responder</h1>
           <p>Write your reply rules once, then choose how replies go out: posted instantly when a rule matches, or held for your review. Edit or delete any reply afterwards in Activity.</p>
         </header>

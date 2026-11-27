@@ -460,6 +460,9 @@
   letter-spacing: -0.035em;
 }
 .dash-hero__lead { max-width: 48ch; margin: 0 0 24px; color: color-mix(in srgb, var(--sidebar-text) 84%, transparent); }
+.dash-hero__advice { max-width: 530px; margin: 0 0 23px; }
+.dash-hero__advice > span { display: block; margin-bottom: 5px; color: #f4d36b; font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.dash-hero__advice .dash-hero__lead { max-width: 50ch; margin: 0; color: color-mix(in srgb, var(--sidebar-text) 90%, transparent); font-size: 14px; line-height: 1.55; }
 .dash-hero__actions { gap: 10px; }
 .dash-hero__cta.m-btn { height: 42px; padding-inline: 18px; font-size: 15px; }
 .dash-hero__link {

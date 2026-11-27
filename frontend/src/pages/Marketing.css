@@ -187,3 +187,468 @@
   .marketing-page .marketing-overview__signal a { margin-inline-start: 54px; }
   .marketing-page .marketing-analytics { align-items: flex-start; }
 }
+
+/* Marketing workspace makeover: an editorial plum masthead, warm paper canvas,
+   and saffron action color give this area a distinct campaign-planning mood. */
+.m-content--marketing {
+  --mk-ink: #251b32;
+  --mk-muted: #70677a;
+  --mk-plum: #321b4b;
+  --mk-plum-light: #54356f;
+  --mk-paper: #f7f3eb;
+  --mk-card: #fffefa;
+  --mk-line: #e8e0d3;
+  --mk-gold: #f3c84b;
+  --mk-gold-soft: #fff5cf;
+  --mk-lilac: #eee8f4;
+  background: var(--mk-paper);
+}
+.marketing-page {
+  max-width: 1320px;
+  padding-top: 30px;
+  color: var(--mk-ink);
+}
+.marketing-page .m-page-header {
+  position: relative;
+  isolation: isolate;
+  min-height: 220px;
+  align-items: flex-end;
+  margin: 0 0 24px;
+  padding: clamp(26px, 4vw, 46px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mk-plum) 70%, white);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 90% 5%, rgb(255 255 255 / 12%), transparent 38%),
+    linear-gradient(118deg, var(--mk-plum) 0%, #40245c 58%, var(--mk-plum-light) 100%);
+  box-shadow: 0 20px 44px -28px rgb(49 26 75 / 55%);
+}
+.marketing-page .m-page-header::before,
+.marketing-page .m-page-header::after {
+  position: absolute;
+  z-index: -1;
+  right: 7%;
+  top: -92px;
+  width: 320px;
+  height: 320px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.marketing-page .m-page-header::after {
+  top: -38px;
+  right: 2%;
+  width: 210px;
+  height: 210px;
+  border-color: rgb(243 200 75 / 58%);
+  box-shadow: 0 0 0 26px rgb(255 255 255 / 3%), 0 0 0 54px rgb(255 255 255 / 2%);
+}
+.marketing-page .m-page-header__text { max-width: 660px; }
+.marketing-page .m-page-header__eyebrow {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  margin: 0 0 13px;
+  padding: 5px 11px;
+  border: 1px solid rgb(243 200 75 / 42%);
+  border-radius: 999px;
+  background: rgb(243 200 75 / 12%);
+  color: #f8d975;
+  font-size: .66rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+}
+.marketing-page .m-page-header__title {
+  max-width: 15ch;
+  overflow-wrap: anywhere;
+  color: #fffdf8;
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -.055em;
+}
+.marketing-page .m-page-header__subtitle {
+  max-width: 56ch;
+  margin-top: 11px;
+  color: rgb(255 253 248 / 76%);
+  font-size: .92rem;
+  line-height: 1.65;
+}
+.marketing-page .m-page-header__subtitle strong { color: #ffe58a; font-weight: 750; }
+.marketing-page .m-page-header__actions { z-index: 1; }
+.marketing-page .marketing-manage-link {
+  min-height: 43px;
+  padding: 0 15px;
+  border: 1px solid rgb(255 255 255 / 23%);
+  border-radius: 11px;
+  background: rgb(255 255 255 / 8%);
+  color: #fffdf8;
+  backdrop-filter: blur(8px);
+}
+.marketing-page .marketing-manage-link:hover { border-color: rgb(243 200 75 / 70%); background: rgb(255 255 255 / 14%); color: #fff; }
+
+.marketing-overview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.marketing-page .marketing-overview__brand,
+.marketing-page .marketing-overview__signal {
+  min-height: 132px;
+  padding: 22px;
+  border-color: var(--mk-line);
+  border-radius: 17px;
+  background: var(--mk-card);
+  box-shadow: 0 7px 20px -17px rgb(48 32 57 / 35%);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.marketing-page .marketing-overview__brand:hover,
+.marketing-page .marketing-overview__signal:hover {
+  transform: translateY(-2px);
+  border-color: #d3c3df;
+  box-shadow: 0 14px 24px -20px rgb(48 32 57 / 50%);
+}
+.marketing-page .marketing-overview__icon {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  border: 1px solid #e1d5eb;
+  border-radius: 14px;
+  background: var(--mk-lilac);
+  color: var(--mk-plum-light);
+}
+.marketing-page .marketing-overview__brand span,
+.marketing-page .marketing-overview__signal span { color: #85798c; font-size: .63rem; letter-spacing: .12em; }
+.marketing-page .marketing-overview__brand strong,
+.marketing-page .marketing-overview__signal strong { color: var(--mk-ink); font-size: 1.04rem; }
+.marketing-page .marketing-overview__brand p,
+.marketing-page .marketing-overview__signal p { color: var(--mk-muted); font-size: .77rem; }
+.marketing-page .marketing-overview__brand a,
+.marketing-page .marketing-overview__signal a { color: var(--mk-plum-light); }
+.marketing-page .marketing-overview__note {
+  min-height: 66px;
+  padding: 14px 18px;
+  border-color: #eadb9d;
+  border-radius: 14px;
+  background: var(--mk-gold-soft);
+  color: #5b4b22;
+}
+.marketing-page .marketing-overview__note > svg { color: #9b7412; }
+.marketing-page .marketing-overview__note p { color: #5b4b22; font-size: .77rem; }
+.marketing-page .marketing-overview__note a { color: #74550a; }
+
+.marketing-page .marketing-analytics {
+  display: block;
+  margin: 0 0 20px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mk-line);
+  border-radius: 14px;
+  background: rgb(255 254 250 / 74%);
+  box-shadow: none;
+}
+.marketing-analytics__summary {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 17px;
+  cursor: pointer;
+  list-style: none;
+}
+.marketing-analytics__summary::-webkit-details-marker { display: none; }
+.marketing-page .marketing-analytics__icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; background: #f1ebf5; color: var(--mk-plum-light); }
+.marketing-analytics__copy { display: grid; min-width: 0; gap: 2px; }
+.marketing-analytics__copy strong { color: var(--mk-ink); font-size: .81rem; }
+.marketing-analytics__copy small { color: var(--mk-muted); font-size: .72rem; }
+.marketing-analytics__toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; color: var(--mk-plum-light); font-size: .74rem; font-weight: 650; }
+.marketing-analytics__toggle svg { transition: transform .18s ease; }
+.marketing-analytics[open] .marketing-analytics__toggle svg { transform: rotate(45deg); }
+.marketing-analytics__body { display: flex; align-items: flex-start; gap: 18px; padding: 0 18px 16px 66px; }
+.marketing-analytics__body p { flex: 1; max-width: 820px; margin: 0; color: var(--mk-muted); font-size: .74rem; line-height: 1.65; }
+.marketing-analytics__body a { display: inline-flex; align-items: center; gap: 5px; color: var(--mk-plum-light); font-size: .75rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+
+.marketing-page .market-panel {
+  margin-top: 0;
+  padding: clamp(19px, 3vw, 30px);
+  border: 1px solid #e4d9c8;
+  border-radius: 21px;
+  background: var(--mk-card);
+  box-shadow: 0 16px 36px -30px rgb(56 34 56 / 50%);
+}
+.marketing-page .market-panel::before { display: block; width: 5px; background: linear-gradient(180deg, #eab832, #a88ab8); }
+.marketing-page .market-head { padding: 0 0 20px; border-bottom-color: var(--mk-line); }
+.marketing-page .market-head-title { gap: 14px; }
+.marketing-page .market-head-icon { width: 48px; height: 48px; border: 1px solid #e8d99f; border-radius: 15px; background: var(--mk-gold-soft); color: #916c0c; }
+.marketing-page .market-head h4 { color: var(--mk-ink); font-size: 1.19rem; letter-spacing: -.035em; }
+.marketing-page .market-head p { color: var(--mk-muted); font-size: .8rem; }
+.marketing-page .market-head-chip { border-color: #e7d9a9; background: var(--mk-gold-soft); color: #765810; }
+.marketing-page .market-form { padding-top: 22px; }
+.marketing-page .market-grid { gap: 18px 20px; }
+.marketing-page .market-field label,
+.marketing-page .market-platform-block label { color: #5e5367; font-size: .66rem; letter-spacing: .08em; }
+.marketing-page .market-field :is(input, select) {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #e3dacd;
+  border-radius: 11px;
+  background: #fbf8f2;
+  color: var(--mk-ink);
+  font-size: .84rem;
+}
+.marketing-page .market-field :is(input, select)::placeholder { color: #918899; }
+.marketing-page .market-field :is(input, select):focus { border-color: #8f70a7; background: #fffefa; box-shadow: 0 0 0 3px rgb(105 72 130 / 12%); }
+.marketing-page .market-controls { gap: 16px; margin-top: 24px; padding-top: 20px; border-top-color: var(--mk-line); }
+.marketing-page .market-platform-pill {
+  min-height: 42px;
+  padding: 0 14px;
+  border-color: #e2d9cd;
+  border-radius: 11px;
+  background: #fffefa;
+  color: #594e61;
+}
+.marketing-page .market-platform-pill.active { border-color: #bda9cc; background: var(--mk-lilac); color: var(--mk-plum); box-shadow: inset 0 0 0 1px #bda9cc; }
+.marketing-page .market-controls > .btn { min-height: 47px; border-radius: 12px; }
+.marketing-page .market-scan-meta { border-color: #eadfb6; background: #fff9df; color: #67572a; }
+.marketing-page .market-scan-meta span { border-color: #ecdfac; background: #fffdf5; }
+.marketing-page .market-scan-meta .live-chip { color: #7a5e0d; }
+
+.marketing-page .market-overview {
+  border-color: #e5d8b3;
+  border-radius: 14px;
+  background: #fbf5df;
+  color: #4d4229;
+}
+.marketing-page .market-overview strong { color: #74550a; }
+.marketing-page .strategy-section {
+  padding: 21px;
+  border: 1px solid var(--mk-line);
+  border-radius: 16px;
+  background: var(--mk-card);
+  box-shadow: 0 6px 18px -17px rgb(48 32 57 / 45%);
+}
+.marketing-page .strategy-section-icon { width: 40px; height: 40px; border: 1px solid #e1d5eb; border-radius: 13px; background: var(--mk-lilac); color: var(--mk-plum-light); }
+.marketing-page .strategy-section-head h5 { color: var(--mk-ink); letter-spacing: -.02em; }
+.marketing-page .strategy-section-head p { color: var(--mk-muted); }
+.marketing-page .market-leader-list { gap: 11px; }
+.marketing-page .market-leader-card { padding: 15px; border-color: #e8e0d5; border-radius: 13px; background: #fbf8f2; }
+.marketing-page .market-leader-card:hover { border-color: #cbb9d5; transform: translateY(-2px); }
+.marketing-page .market-leader-card .leader-name { color: var(--mk-ink); }
+.marketing-page .market-leader-row, .marketing-page .market-text-list { color: #51485a; }
+.marketing-page .market-leader-link, .marketing-page .marketing-plan-result__trends a { color: #67477f; }
+.marketing-page .analysis-list li::before { background: #bd8f16; }
+.marketing-page .tactics-tab.active { border-color: #c7b3d2; background: var(--mk-lilac); color: var(--mk-plum); }
+.marketing-page .bonus-item { border-color: #eadfb6; background: #fff9df; }
+.marketing-page .market-step { background: var(--mk-gold); color: #352747; }
+
+.marketing-plan-result {
+  position: relative;
+  gap: 22px;
+  margin: 18px 0 10px;
+  padding: clamp(21px, 3vw, 30px);
+  overflow: hidden;
+  border: 1px solid #4a3061;
+  border-radius: 19px;
+  background: linear-gradient(138deg, #321b4b 0%, #472a60 58%, #654276 100%);
+  box-shadow: 0 18px 38px -26px rgb(50 27 75 / 55%);
+}
+.marketing-plan-result::after { position: absolute; top: -74px; right: -55px; width: 190px; height: 190px; border: 1px solid rgb(243 200 75 / 42%); border-radius: 50%; box-shadow: 0 0 0 21px rgb(255 255 255 / 3%), 0 0 0 43px rgb(255 255 255 / 2%); content: ""; pointer-events: none; }
+.marketing-plan-result__intro,
+.marketing-plan-result__pillars,
+.marketing-plan-result__weeks,
+.marketing-plan-result__trends { position: relative; z-index: 1; }
+.marketing-plan-result__intro span { color: #f5d771; letter-spacing: .15em; }
+.marketing-plan-result__intro h3 { max-width: 900px; color: #fffdf8; font-size: clamp(1.1rem, 2vw, 1.38rem); }
+.marketing-plan-result h4 { color: #fffdf8; font-size: .84rem; letter-spacing: .01em; }
+.marketing-plan-result__pillars span { border-color: rgb(255 255 255 / 17%); background: rgb(255 255 255 / 9%); color: #fffdf8; }
+.marketing-plan-result__weeks article,
+.marketing-plan-result__trends article { border-color: rgb(255 255 255 / 22%); border-radius: 13px; background: #fffefa; }
+.marketing-plan-result__weeks article > div span { color: #73558c; }
+.marketing-plan-result__weeks article > div b,
+.marketing-plan-result__trends article > b { color: var(--mk-ink); }
+.marketing-plan-result__weeks ul { color: #534a5c; }
+.marketing-plan-result__weeks article p,
+.marketing-plan-result__trends p { color: #70677a; }
+.marketing-plan-result__trends a { color: #67477f; }
+
+.marketing-page :is(a, button, input, select, summary):focus-visible { outline: 3px solid #b28bc8; outline-offset: 3px; }
+@media (max-width: 760px) {
+  .marketing-page { padding-top: 18px; }
+  .marketing-page .m-page-header { min-height: 0; gap: 20px; padding: 24px 20px; border-radius: 19px; }
+  .marketing-page .m-page-header::before { right: -110px; }
+  .marketing-page .m-page-header::after { right: -135px; }
+  .marketing-overview { grid-template-columns: minmax(0, 1fr); }
+  .marketing-page .marketing-overview__brand,
+  .marketing-page .marketing-overview__signal { min-height: 116px; padding: 18px; }
+  .marketing-page .marketing-overview__note { align-items: flex-start; }
+  .marketing-page .marketing-overview__note a { margin-inline-start: 30px; }
+  .marketing-analytics__summary { padding-inline: 13px; }
+  .marketing-analytics__copy small { max-width: 34ch; }
+  .marketing-analytics__body { flex-direction: column; padding: 0 14px 15px 62px; }
+  .marketing-page .market-panel { padding: 18px 15px; border-radius: 17px; }
+  .marketing-page .market-grid { grid-template-columns: minmax(0, 1fr); }
+  .marketing-page .market-field-wide { grid-column: auto; }
+  .marketing-page .market-controls { align-items: stretch; flex-direction: column; }
+  .marketing-page .market-controls > .btn { width: 100%; }
+  .marketing-page .strategy-section { padding: 17px; }
+  .marketing-plan-result { padding: 20px 16px; }
+  .marketing-plan-result__trends { grid-template-columns: minmax(0, 1fr); }
+  .marketing-plan-result__trends h4 { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marketing-page .marketing-overview__brand,
+  .marketing-page .marketing-overview__signal,
+  .marketing-analytics__toggle svg { transition: none; }
+}
+
+/* Overview cards: high-contrast paired gradients make the account status easy
+   to scan at a glance, including when no channels have been connected yet. */
+.marketing-page .marketing-overview__brand,
+.marketing-page .marketing-overview__signal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: transparent;
+}
+.marketing-page .marketing-overview__brand {
+  background: linear-gradient(125deg, #fff9e7 0%, #f7edcf 58%, #f1dfac 100%);
+}
+.marketing-page .marketing-overview__brand::after {
+  position: absolute;
+  z-index: -1;
+  top: -67px;
+  right: -24px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgb(142 105 25 / 18%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 20px rgb(142 105 25 / 4%), 0 0 0 42px rgb(142 105 25 / 3%);
+  content: "";
+  pointer-events: none;
+}
+.marketing-page .marketing-overview__signal {
+  background: linear-gradient(125deg, #38234f 0%, #52366a 62%, #694b7b 100%);
+  box-shadow: 0 12px 25px -20px rgb(45 25 64 / 65%);
+}
+.marketing-page .marketing-overview__signal::after {
+  position: absolute;
+  z-index: -1;
+  right: -33px;
+  bottom: -112px;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgb(255 255 255 / 3%), 0 0 0 45px rgb(255 255 255 / 2%);
+  content: "";
+  pointer-events: none;
+}
+.marketing-page .marketing-overview__brand > *,
+.marketing-page .marketing-overview__signal > * { position: relative; z-index: 1; }
+.marketing-page .marketing-overview__brand .marketing-overview__icon {
+  border-color: rgb(139 104 28 / 20%);
+  background: rgb(255 255 255 / 58%);
+  color: #755511;
+}
+.marketing-page .marketing-overview__brand span { color: #6d5b35; }
+.marketing-page .marketing-overview__brand strong { color: #2e2534; }
+.marketing-page .marketing-overview__brand p { color: #554a3b; }
+.marketing-page .marketing-overview__brand a { color: #65480b; }
+.marketing-page .marketing-overview__signal .marketing-overview__icon {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 12%);
+  color: #ffe58a;
+}
+.marketing-page .marketing-overview__signal span { color: #e5d9ed; }
+.marketing-page .marketing-overview__signal .marketing-overview__count {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
+  color: #fffdf8;
+  font-size: 1.08rem;
+  white-space: normal;
+}
+.marketing-page .marketing-overview__count::before {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #f3c84b;
+  box-shadow: 0 0 0 4px rgb(243 200 75 / 17%);
+  content: "";
+}
+.marketing-page .marketing-overview__count.is-connected::before {
+  background: #83e0b1;
+  box-shadow: 0 0 0 4px rgb(131 224 177 / 16%);
+}
+.marketing-page .marketing-overview__signal p { max-width: 36ch; color: #e8dfee; }
+.marketing-page .marketing-overview__signal a { color: #ffe58a; }
+.marketing-page .marketing-overview__brand:hover,
+.marketing-page .marketing-overview__signal:hover { border-color: transparent; }
+
+@media (max-width: 760px) {
+  .marketing-page .marketing-overview__signal p { max-width: 42ch; }
+  .marketing-page .marketing-overview__brand a,
+  .marketing-page .marketing-overview__signal a { margin-inline-start: 58px; }
+}
+
+.marketing-page .marketing-manage-link {
+  border-color: #fffefa;
+  background: #fffefa;
+  color: #352348;
+  box-shadow: 0 7px 18px -12px rgb(20 11 29 / 65%);
+}
+.marketing-page .marketing-manage-link:hover {
+  border-color: #f5e9c7;
+  background: #f5e9c7;
+  color: #29183c;
+}
+
+/* Business context now anchors the workspace on its own. */
+.marketing-page .marketing-overview { grid-template-columns: minmax(0, 1fr); }
+.marketing-page .marketing-overview__brand {
+  min-height: 148px;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid #e8d79e;
+  background: linear-gradient(112deg, #fff8df 0%, #f5e8bd 58%, #ecd796 100%);
+  box-shadow: 0 12px 30px -24px rgb(105 76 16 / 48%);
+}
+.marketing-page .marketing-overview__brand > div:nth-child(2) { flex: 1 1 auto; }
+.marketing-page .marketing-overview__brand .marketing-overview__icon {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  border-color: rgb(117 85 17 / 22%);
+  background: rgb(255 255 255 / 68%);
+  color: #62480e;
+}
+.marketing-page .marketing-overview__brand span { color: #66521f; }
+.marketing-page .marketing-overview__brand strong {
+  color: #261a32;
+  font-size: clamp(1.12rem, 2vw, 1.36rem);
+}
+.marketing-page .marketing-overview__brand p { max-width: 54ch; color: #51452d; }
+.marketing-page .marketing-overview__brand > a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 0 13px;
+  border: 1px solid rgb(103 72 12 / 23%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 70%);
+  color: #533b08;
+  font-size: .77rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.marketing-page .marketing-overview__brand > a:hover { border-color: #785a14; background: #fffdf5; }
+.marketing-page .marketing-overview__brand > a:focus-visible { outline-color: #654b0e; }
+.marketing-page .marketing-overview__note { grid-column: auto; }
+@media (max-width: 760px) {
+  .marketing-page .marketing-overview__brand { align-items: flex-start; }
+  .marketing-page .marketing-overview__brand > a { margin-inline-start: 64px; }
+}

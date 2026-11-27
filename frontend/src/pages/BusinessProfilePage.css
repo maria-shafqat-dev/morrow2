@@ -1,6 +1,360 @@
-.business-profile-page { max-width: 1050px; }
-.business-profile-page .business-profile-section { margin: 8px 0 0; padding: 0; border: 0; scroll-margin-top: 7rem; }
-.business-profile-page .business-profile-heading { align-items: flex-start; margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
-.business-profile-page .business-profile-heading h3 { margin-top: 8px; font-size: clamp(26px,3vw,34px); letter-spacing: -.035em; }
-.business-profile-page .business-profile-heading p { max-width: 670px; font-size: .88rem; }
-.business-profile-loading { padding: 40px 20px; color: var(--text-muted); text-align: center; }
+.business-profile-page {
+  --bp-ink: #211a31;
+  --bp-muted: #756d7e;
+  --bp-line: #e9e3ec;
+  --bp-plum: #412255;
+  --bp-gold: #f4c94d;
+  --bp-paper: #fffefa;
+  max-width: 1120px;
+  padding-bottom: 4rem;
+  color: var(--bp-ink);
+}
+
+.business-profile-page .business-profile-section {
+  margin: 0;
+  padding: clamp(1.25rem, 3vw, 2.4rem) 0;
+  border: 0;
+  scroll-margin-top: 7rem;
+}
+
+.business-profile-page .business-profile-heading {
+  align-items: flex-end;
+  margin: 0 0 1.5rem;
+  padding: 0 0 1.35rem;
+  border-bottom: 1px solid var(--bp-line);
+}
+
+.business-profile-page .business-profile-heading .eyebrow {
+  color: #8a6812;
+  font-size: .67rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+}
+
+.business-profile-page .business-profile-heading h3 {
+  margin: .55rem 0 .4rem;
+  color: var(--bp-ink);
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 680;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+
+.business-profile-page .business-profile-heading p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--bp-muted);
+  font-size: .91rem;
+  line-height: 1.6;
+}
+
+.business-profile-page .profile-edit-button {
+  min-height: 42px;
+  padding: .65rem .9rem;
+  border: 1px solid #ddd2e3;
+  border-radius: 10px;
+  color: var(--bp-plum);
+  background: #fff;
+  font-size: .8rem;
+  font-weight: 650;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.business-profile-page .profile-edit-button:hover {
+  transform: translateY(-1px);
+  border-color: #c7b4d1;
+  background: #faf7fc;
+}
+
+.business-profile-page .business-profile-card {
+  padding: clamp(1.15rem, 2.6vw, 1.8rem);
+  border: 1px solid var(--bp-line);
+  border-radius: 18px;
+  background: var(--bp-paper);
+  box-shadow: 0 12px 35px rgb(42 27 53 / 5%);
+}
+
+.business-profile-page .business-profile-identity {
+  gap: 1rem;
+}
+
+.business-profile-page .business-profile-avatar {
+  width: 66px;
+  height: 66px;
+  border: 4px solid #f5edf7;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(145deg, #6b477b, #351b49);
+  box-shadow: 0 5px 13px rgb(65 34 85 / 18%);
+  font-size: 1.15rem;
+}
+
+.business-profile-page .business-profile-identity h4 {
+  margin: 0 0 .28rem;
+  color: var(--bp-ink);
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.business-profile-page .business-profile-identity p,
+.business-profile-page .business-profile-identity span {
+  color: var(--bp-muted);
+  font-size: .81rem;
+  line-height: 1.5;
+}
+
+.business-profile-page .business-profile-bio {
+  max-width: 780px;
+  margin: 1.25rem 0;
+  color: #5f5668;
+  font-size: .88rem;
+  line-height: 1.7;
+}
+
+.business-profile-page .business-profile-details {
+  gap: 1.2rem;
+  margin-top: 1.25rem;
+  padding: 1.2rem 0;
+  border-color: var(--bp-line);
+}
+
+.business-profile-page .business-profile-details span,
+.business-profile-page .profile-subheading span {
+  color: #837a8b;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
+.business-profile-page .business-profile-details strong {
+  color: var(--bp-ink);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.business-profile-page .business-profile-socials {
+  padding: 1rem 0;
+  border-bottom-color: var(--bp-line);
+}
+
+.business-profile-page .business-profile-socials > span {
+  color: #837a8b;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
+.business-profile-page .business-profile-socials > div > div {
+  padding: .75rem .85rem;
+  border: 1px solid var(--bp-line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.business-profile-page .business-profile-socials b {
+  color: var(--bp-ink);
+  font-weight: 650;
+}
+
+.business-profile-page .business-profile-socials span {
+  color: var(--bp-muted);
+}
+
+.business-profile-page .profile-channels {
+  margin-top: 1.25rem;
+}
+
+.business-profile-page .profile-subheading {
+  align-items: center;
+  margin-bottom: .75rem;
+}
+
+.business-profile-page .profile-subheading strong {
+  color: var(--bp-plum);
+  font-size: .8rem;
+}
+
+.business-profile-page .profile-channel-list {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: .65rem;
+}
+
+.business-profile-page .profile-channel {
+  min-height: 54px;
+  padding: .65rem .75rem;
+  border-color: var(--bp-line);
+  border-radius: 11px;
+  color: #62596b;
+  background: #fff;
+  font-size: .78rem;
+}
+
+.business-profile-page .profile-channel.connected {
+  border-color: #d8e8db;
+  background: #fbfefb;
+}
+
+.business-profile-page .profile-channel-action {
+  padding: .38rem .58rem;
+  border-color: #e1d6e7;
+  border-radius: 7px;
+  color: var(--bp-plum);
+  background: #f8f4fa;
+  font-size: .68rem;
+  font-weight: 650;
+}
+
+.business-profile-page .profile-channel-action.disconnect {
+  color: #9a4141;
+  border-color: #f0dada;
+  background: #fff7f6;
+}
+
+.business-profile-page .profile-muted,
+.business-profile-page .profile-form-actions span {
+  color: var(--bp-muted);
+}
+
+.business-profile-page .profile-form-grid {
+  gap: 1.05rem 1.2rem;
+}
+
+.business-profile-page .profile-form-grid label {
+  gap: .48rem;
+  color: #51485a;
+  font-size: .73rem;
+  font-weight: 650;
+}
+
+.business-profile-page .profile-form-grid input,
+.business-profile-page .profile-form-grid textarea {
+  min-height: 46px;
+  padding: .75rem .85rem;
+  border: 1px solid #e5dfe8;
+  border-radius: 10px;
+  color: var(--bp-ink);
+  background: #fff;
+  font-size: .84rem;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.business-profile-page .profile-form-grid textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.business-profile-page .profile-form-grid input::placeholder,
+.business-profile-page .profile-form-grid textarea::placeholder {
+  color: #a39aa9;
+}
+
+.business-profile-page .profile-form-grid input:focus,
+.business-profile-page .profile-form-grid textarea:focus {
+  border-color: #9b7ba9;
+  box-shadow: 0 0 0 3px rgb(107 71 123 / 12%);
+}
+
+.business-profile-page .profile-form-grid label small {
+  align-self: flex-end;
+  color: #887f8f;
+  font-size: .68rem;
+  font-weight: 500;
+}
+
+.business-profile-page .profile-social-editor {
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.15rem;
+  border: 1px solid #eee6d8;
+  border-radius: 14px;
+  background: #fcfaf6;
+}
+
+.business-profile-page .profile-social-editor h4 {
+  margin-bottom: .35rem;
+  color: var(--bp-ink);
+  font-size: .94rem;
+  font-weight: 680;
+}
+
+.business-profile-page .profile-social-editor p,
+.business-profile-page .profile-social-editor small {
+  color: var(--bp-muted);
+  font-size: .76rem;
+  line-height: 1.6;
+}
+
+.business-profile-page .profile-form-actions {
+  margin-top: 1.4rem;
+  padding-top: 1.15rem;
+  border-color: var(--bp-line);
+}
+
+.business-profile-page .profile-form-actions .btn {
+  min-height: 44px;
+  padding: .7rem 1.15rem;
+  border: 0;
+  border-radius: 10px;
+  color: #2c2033;
+  background: linear-gradient(115deg, #f8d66b, #efbd36);
+  box-shadow: 0 5px 12px rgb(197 148 29 / 18%);
+  font-size: .82rem;
+  font-weight: 700;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.business-profile-page .profile-form-actions .btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgb(197 148 29 / 23%);
+}
+
+.business-profile-page .profile-form-actions .btn:disabled {
+  opacity: .65;
+}
+
+.business-profile-page .business-profile-loading {
+  margin-top: 2rem;
+  padding: 3rem 1rem;
+  border: 1px solid var(--bp-line);
+  border-radius: 16px;
+  color: var(--bp-muted);
+  background: var(--bp-paper);
+}
+
+@media (max-width: 720px) {
+  .business-profile-page .business-profile-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .business-profile-page .business-profile-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .business-profile-page .profile-form-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .business-profile-page .profile-form-grid,
+  .business-profile-page .business-profile-details,
+  .business-profile-page .business-profile-socials > div {
+    grid-template-columns: 1fr;
+  }
+
+  .business-profile-page .profile-form-wide {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .business-profile-page *,
+  .business-profile-page *::before,
+  .business-profile-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
