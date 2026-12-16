@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Bell, CheckCheck, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCheck, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { isAuthenticated } from '../auth';
 import { formatLocal, timeAgo } from '../utils/time';
-import { Badge, Button, IconButton } from './ui';
+import { Badge, Button } from './ui';
 import './NotificationBell.css';
 
 const POLL_MS = 30000;
@@ -74,14 +74,55 @@ export default function NotificationBell() {
 
   return (
     <div className="m-bell" ref={boxRef}>
-      <IconButton
-        icon={Bell}
-        label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+      <button
+        type="button"
+        className={`m-bell__trigger group relative inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-white bg-gradient-to-br from-white via-slate-50 to-slate-100 shadow-[0_6px_16px_rgba(15,23,42,0.08),inset_0_2px_3px_rgba(255,255,255,0.9)] transition-transform duration-200 hover:scale-105 active:scale-95 ${unread > 0 ? 'has-unread' : ''}`}
+        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-      />
-      {unread > 0 && <span className="m-bell__dot" aria-hidden="true" />}
+      >
+        <svg className="m-bell__art" viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="morrow-bell-body" x1="9" y1="8" x2="31" y2="33" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#FDE047" />
+              <stop offset=".48" stopColor="#F59E0B" />
+              <stop offset="1" stopColor="#B45309" />
+            </linearGradient>
+            <linearGradient id="morrow-bell-rim" x1="10" y1="28" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#92400E" />
+              <stop offset=".5" stopColor="#78350F" />
+              <stop offset="1" stopColor="#B45309" />
+            </linearGradient>
+            <linearGradient id="morrow-bell-clapper" x1="17" y1="31" x2="24" y2="38" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#FDE68A" />
+              <stop offset=".55" stopColor="#F59E0B" />
+              <stop offset="1" stopColor="#B45309" />
+            </linearGradient>
+            <linearGradient id="morrow-bell-gloss" x1="11" y1="11" x2="19" y2="23" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#FFFDF2" stopOpacity=".96" />
+              <stop offset="1" stopColor="#FFF7D6" stopOpacity=".08" />
+            </linearGradient>
+          </defs>
+          <g className="m-bell__swing">
+            <path d="M17 8a3 3 0 0 1 6 0" fill="none" stroke="#B45309" strokeWidth="2.5" />
+            <path d="M18 7.8a2 2 0 0 1 4 0" fill="none" stroke="#FDE68A" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M11 26.5c1.2-2.1 1.8-4.4 1.8-7.5 0-5.3 2.8-8.8 7.2-8.8s7.2 3.5 7.2 8.8c0 3.1.6 5.4 1.8 7.5.6 1 .1 2.3-1.1 2.3H12.1c-1.2 0-1.7-1.3-1.1-2.3Z" fill="url(#morrow-bell-body)" stroke="#B45309" strokeOpacity=".6" strokeWidth=".8" />
+            <path d="M13.1 19.8c0-4.9 2.3-7.8 5.5-8.3-2.2 2.5-2.7 5.8-2.8 8.4-.1 2.4-.6 4.7-1.4 6.2h-2.2c.7-1.7.9-3.7.9-6.3Z" fill="url(#morrow-bell-gloss)" />
+            <path d="M10.4 27.1c0-.9.7-1.6 1.6-1.6h16c.9 0 1.6.7 1.6 1.6v.2c0 1.2-.9 2.1-2.1 2.1H12.5c-1.2 0-2.1-.9-2.1-2.1v-.2Z" fill="url(#morrow-bell-rim)" stroke="#78350F" strokeOpacity=".55" strokeWidth=".6" />
+            <path d="M15.5 29.2h9l-2.1 3.1h-4.8l-2.1-3.1Z" fill="#B45309" />
+            <circle cx="20" cy="34.5" r="3.1" fill="url(#morrow-bell-clapper)" stroke="#B45309" strokeWidth=".7" />
+            <ellipse cx="19" cy="33.5" rx="1.25" ry=".7" fill="#FFF7D6" fillOpacity=".72" />
+          </g>
+        </svg>
+        <span
+          className={`m-bell__badge ${unread > 0 ? 'is-visible' : ''}`}
+          aria-hidden="true"
+        >
+          <span className="m-bell__badge-ping" />
+          <span className="m-bell__badge-count">{unread > 9 ? '9+' : unread}</span>
+        </span>
+      </button>
       {open && (
         <div className="m-popover m-bell__panel" role="dialog" aria-label="Notifications">
           <div className="m-bell__head">

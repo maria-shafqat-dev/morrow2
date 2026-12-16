@@ -1,13 +1,17 @@
-import { defineConfig, loadEnv } from 'vite'
+﻿import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const allowedHosts = (env.MORROW_VITE_ALLOWED_HOSTS || '')
-    .split(',')
-    .map((host) => host.trim())
-    .filter(Boolean)
+  const appHost = (() => {
+    try { return new URL(env.APP_BASE_URL || 'https://manly-fastness-fastball.ngrok-free.dev').hostname }
+    catch { return 'manly-fastness-fastball.ngrok-free.dev' }
+  })()
+  const allowedHosts = [...new Set([
+    appHost,
+    ...(env.MORROW_VITE_ALLOWED_HOSTS || '').split(',').map((host) => host.trim()).filter(Boolean),
+  ])]
 
   return {
     plugins: [tailwindcss(), react()],
@@ -29,6 +33,12 @@ export default defineConfig(({ mode }) => {
               }
             });
           },
+        },
+        // Instagram's media container fetches image_url from the public web.
+        // Serve local uploads through the configured HTTPS tunnel as the app.
+        '/uploads': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: true,
         },
       },
     },

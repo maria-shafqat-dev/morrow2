@@ -13,11 +13,10 @@ Flow (Meta Content Publishing API):
   2. GET  /{container-id}?fields=status_code  wait until FINISHED
   3. POST /{ig-user-id}/media_publish         publish the container
 
-Instagram never accepts a multipart upload, and this backend is not reachable
-from the internet without a tunnel, so local files reach Meta without one:
-  image  uploaded as an UNPUBLISHED photo on the linked Facebook Page; its Meta
-         CDN URL is passed as image_url, and the staged photo is deleted after
-  video  sent straight to Meta with a resumable Reels upload (rupload.facebook.com)
+Instagram never accepts a multipart upload. Local images are normalized and
+served from this app's public HTTPS upload URL when configured, so Instagram
+can fetch them directly. If no public URL is configured, the publisher falls
+back to staging an unpublished Page photo. Videos use resumable Reels uploads.
 External https media URLs are passed through unchanged.
 
 Every call uses the Page Access Token of the Page the IG account is linked to.
@@ -185,6 +184,25 @@ async def _stage_image(http: httpx.AsyncClient, page_id: str, page_token: str, p
     return photo_id, max(images, key=lambda i: i.get("width", 0))["source"]
 
 
+async def _check_public_image(http: httpx.AsyncClient, image_url: str) -> None:
+    """Fail before creating a container if Instagram cannot fetch our upload URL."""
+    try:
+        resp = await http.head(image_url, follow_redirects=True, timeout=20.0)
+    except httpx.HTTPError as e:
+        raise IGPublishError(
+            "Instagram cannot reach the image through the public HTTPS URL. "
+            "Keep the Cloudflare Tunnel running and try again."
+        ) from e
+
+    content_type = (resp.headers.get("content-type") or "").split(";", 1)[0].lower()
+    if resp.status_code != 200 or not content_type.startswith("image/"):
+        raise IGPublishError(
+            "The public image URL did not return an image "
+            f"(HTTP {resp.status_code}, content type {content_type or 'missing'}). "
+            "Check that the Cloudflare Tunnel is running and /uploads is reachable."
+        )
+
+
 async def _delete_staged(http: httpx.AsyncClient, photo_id: str | None, page_token: str) -> None:
     if not photo_id:
         return
@@ -315,21 +333,35 @@ async def publish(account: dict, caption: str, media_url: str | None, media_type
     if problem:
         return {"status": "error", "message": problem}
 
+    fitted_image = None
+    public_image_url = None
+    if local_path and media_type == "image":
+        # Instagram needs an image URL it can fetch from the public internet.
+        # The local Quick Tunnel URL is proxied to FastAPI's /uploads mount.
+        fitted_image = media_rules.prepare_instagram_image(local_path)
+        public_image_url = media_rules.public_url_for(fitted_image)
+
     staged_photo_id = None
     page_token = ""
     async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, write=600.0)) as http:
         try:
             ig_id, page_id, page_token = await _resolve_target(http, account)
             await _check_permissions(http, account.get("access_token", ""),
-                                     need_staging=bool(local_path) and media_type == "image")
+                                     need_staging=bool(local_path) and media_type == "image" and not public_image_url)
             _log(f"publish start ig_id={ig_id} type={media_type} source={'local' if local_path else 'url'}")
 
             if media_type == "image":
                 image_url = media_url
                 if local_path:
-                    # JPEG, 4:5..1.91:1, 320-1440 px wide, <= 8 MB.
-                    fitted = media_rules.prepare_instagram_image(local_path)
-                    staged_photo_id, image_url = await _stage_image(http, page_id, page_token, fitted)
+                    if public_image_url:
+                        await _check_public_image(http, public_image_url)
+                        image_url = public_image_url
+                        _log("using public HTTPS upload URL for image container")
+                    else:
+                        # Fallback for deployments without a public HTTPS base URL.
+                        staged_photo_id, image_url = await _stage_image(
+                            http, page_id, page_token, fitted_image
+                        )
                 container_id = await _create_container(http, ig_id, page_token, caption, media_type,
                                                        image_url=image_url)
             else:

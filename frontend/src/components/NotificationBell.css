@@ -1,15 +1,114 @@
 /* Notification bell + alerts panel (topbar). Tokens only. */
 .m-bell { position: relative; display: inline-flex; }
-.m-bell__dot {
+.m-bell__trigger {
+  position: relative;
+  flex: 0 0 auto;
+  color: #92400e;
+  cursor: pointer;
+  font: inherit;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-bell__trigger::after {
   position: absolute;
-  top: 7px;
-  inset-inline-end: 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger);
-  box-shadow: 0 0 0 2px var(--bg);
+  z-index: -1;
+  bottom: -3px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid rgba(255, 255, 255, .9);
+  border-bottom: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 0 0 3px;
+  background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
+}
+.m-bell__trigger:focus-visible {
+  outline: 2px solid #f59e0b;
+  outline-offset: 3px;
+}
+.m-bell__art {
+  width: 31px;
+  height: 31px;
+  overflow: visible;
+  filter: drop-shadow(0 4px 6px rgba(245, 158, 11, .35));
+}
+.m-bell__swing {
+  transform-box: fill-box;
+  transform-origin: 50% 12%;
+}
+.m-bell__trigger.has-unread .m-bell__swing {
+  animation: bell-ring 3.5s ease-in-out infinite;
+}
+.m-bell__trigger:hover .m-bell__swing {
+  animation: bell-hover .65s ease-in-out;
+}
+.m-bell__badge {
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f87171, #ef4444 55%, #b91c1c);
+  box-shadow: 0 3px 8px rgba(239, 68, 68, .55), inset 0 1px 2px rgba(255, 255, 255, .65);
+  color: white;
+  opacity: 0;
   pointer-events: none;
+  transform: scale(.45);
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.2, .8, .2, 1);
+}
+.m-bell__badge.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.m-bell__badge-count {
+  position: relative;
+  z-index: 1;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(127, 29, 29, .55);
+}
+.m-bell__badge-ping {
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgba(239, 68, 68, .7);
+  border-radius: inherit;
+  opacity: 0;
+}
+.m-bell__badge.is-visible .m-bell__badge-ping {
+  animation: badge-ping 1.75s ease-out infinite;
+}
+@keyframes bell-ring {
+  0%, 35%, 100% { transform: rotate(0deg); }
+  7% { transform: rotate(14deg); }
+  14% { transform: rotate(-12deg); }
+  21% { transform: rotate(8deg); }
+  28% { transform: rotate(-6deg); }
+}
+@keyframes bell-hover {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(14deg); }
+  50% { transform: rotate(-12deg); }
+  75% { transform: rotate(7deg); }
+}
+@keyframes badge-ping {
+  0% { opacity: .7; transform: scale(.8); }
+  80%, 100% { opacity: 0; transform: scale(1.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-bell__trigger,
+  .m-bell__badge { transition: none; }
+  .m-bell__trigger.has-unread .m-bell__swing,
+  .m-bell__trigger:hover .m-bell__swing,
+  .m-bell__badge.is-visible .m-bell__badge-ping { animation: none; }
 }
 .m-bell__panel { width: min(360px, calc(100vw - 32px)); }
 .m-bell__head {

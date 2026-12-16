@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FaFacebookF, FaLinkedinIn, FaInstagram, FaTiktok } from 'react-icons/fa';
 import { ArrowUpRight, FolderOpen, Image as ImageIcon, LoaderCircle, X } from 'lucide-react';
@@ -17,6 +17,7 @@ const TONES = [
   { value: 'educational' },
   { value: 'promotional' },
 ];
+const POST_PENDING_IMAGE = 'morrow.image-studio.pending-post-image';
 
 const PLATFORMS = [
   { value: 'facebook', label: 'Facebook', icon: <FaFacebookF />, color: 'var(--platform-facebook)' },
@@ -79,6 +80,8 @@ function languageName(code) {
 }
 
 function ContentGenerator({ accounts, accountsLoading, user }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { draft, setDraft, clearDraft } = useDraft();
 
@@ -111,6 +114,7 @@ function ContentGenerator({ accounts, accountsLoading, user }) {
   const [loading, setLoading] = useState(false);
   const [mediaFile, setMediaFile] = useState(null);
   const [mediaPreview, setMediaPreview] = useState(null);
+  const mediaPreviewRef = useRef(null);
   const [mediaType, setMediaType] = useState(null);
   const [publishing, setPublishing] = useState(false);
   // Platforms in the current publish request (each chip shows a spinner).
@@ -134,6 +138,53 @@ function ContentGenerator({ accounts, accountsLoading, user }) {
     return Number.isFinite(stored) && stored > 0 ? stored : 0;
   });
   const [competitorLoading, setCompetitorLoading] = useState(false);
+  const imageStudioSelection = location.state?.imageStudioImage;
+  const imageStudioSessionKey = location.state?.imageStudioSessionKey;
+
+  useEffect(() => { mediaPreviewRef.current = mediaPreview; }, [mediaPreview]);
+
+  useEffect(() => {
+    if (!imageStudioSelection && !imageStudioSessionKey) return undefined;
+    let cancelled = false;
+    const attachImage = async () => {
+      try {
+        let selection = imageStudioSelection;
+        if (imageStudioSessionKey) {
+          const stored = sessionStorage.getItem(imageStudioSessionKey);
+          if (!stored) throw new Error('The selected Image Library image has expired. Please select it again.');
+          selection = JSON.parse(stored);
+        }
+        let blob;
+        if (selection.id && !selection.id.startsWith('local-')) {
+          const { data } = await api.get(`/image-studio/images/${selection.id}/file`, { responseType: 'blob' });
+          blob = data;
+        } else {
+          const response = await fetch(selection.url);
+          if (!response.ok) throw new Error('Could not download the selected image.');
+          blob = await response.blob();
+        }
+        if (!blob.type.startsWith('image/')) throw new Error('The selected file is not an image.');
+        const file = new File([blob], `morrow-${selection.id || 'selected-image'}.png`, { type: blob.type || 'image/png' });
+        const previewUrl = URL.createObjectURL(blob);
+        if (cancelled) {
+          URL.revokeObjectURL(previewUrl);
+          return;
+        }
+        if (mediaPreviewRef.current) URL.revokeObjectURL(mediaPreviewRef.current);
+        setMediaFile(file);
+        setMediaPreview(previewUrl);
+        setMediaType('image');
+        setWorkflowStep(2);
+        if (imageStudioSessionKey) sessionStorage.removeItem(imageStudioSessionKey);
+        navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+        toast.success('Image added to your post.');
+      } catch (error) {
+        if (!cancelled) toast.error(error.response?.data?.detail || error.message || 'Could not open that Image Library item.');
+      }
+    };
+    attachImage();
+    return () => { cancelled = true; };
+  }, [imageStudioSelection, imageStudioSessionKey, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     api.get('/canva/status').then(({ data }) => setCanvaStatus(data)).catch(() => {});
@@ -197,6 +248,7 @@ function ContentGenerator({ accounts, accountsLoading, user }) {
   // Restore an attached media file from the persisted draft on mount (only
   // when a base64 dataUrl survived — large files keep metadata only).
   useEffect(() => {
+    if (imageStudioSelection || imageStudioSessionKey) return undefined;
     if (!draft.media || !draft.media.dataUrl) return;
     let cancelled = false;
     const mime = draft.media.type || (draft.media.name && draft.media.name.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg');

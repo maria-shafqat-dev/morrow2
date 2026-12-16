@@ -42,7 +42,7 @@ body { background-color: var(--bg); }
 
 .m-btn,
 .btn,
-button:not(.m-switch):not(.m-tabs button):not(.m-nav__link):not(.m-sidebar__collapse):not(.nav-menu-toggle) {
+button:not(.m-switch):not(.m-tabs button):not(.m-nav__link):not(.nav-menu-toggle) {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -99,7 +99,6 @@ button:not(.m-switch):not(.m-tabs button):not(.m-nav__link):not(.m-sidebar__coll
 
 .m-app .m-btn:focus-visible,
 .m-app .m-nav__link:focus-visible,
-.m-app .m-sidebar__collapse:focus-visible,
 .m-app .m-switch:focus-visible,
 .m-app .m-tabs button:focus-visible {
   outline: none;
