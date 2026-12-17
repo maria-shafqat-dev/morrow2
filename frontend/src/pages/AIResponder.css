@@ -13,29 +13,33 @@
 }
 
 .ar-page .ar-hero {
-  display: block;
-  margin-bottom: 1.4rem;
-  padding: clamp(1.35rem, 3vw, 2rem);
-  border: 1px solid var(--responder-line);
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse at 100% 0%, rgb(237 197 79 / 12%), transparent 37%),
-    linear-gradient(135deg, #fffefa, #faf7fb 72%);
-  box-shadow: 0 12px 30px rgb(39 27 45 / 4%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: .45rem;
+  margin-bottom: 1rem;
+  padding: clamp(1.1rem, 2.5vw, 1.5rem) clamp(1.1rem, 2.8vw, 1.65rem);
+  overflow: hidden;
+  border: 1px solid #4a3061;
+  border-radius: 17px;
+  background: linear-gradient(138deg, #321b4b 0%, #472a60 58%, #654276 100%);
+  box-shadow: 0 12px 26px -20px rgb(50 27 75 / 55%);
 }
+.ar-page .ar-hero::after { position: absolute; z-index: -1; top: -76px; right: -35px; width: 190px; height: 190px; border: 1px solid rgb(243 200 75 / 25%); border-radius: 50%; box-shadow: 0 0 0 20px rgb(255 255 255 / 3%), 0 0 0 42px rgb(255 255 255 / 2%); content: ""; pointer-events: none; }
+.ar-page .ar-hero > * { position: relative; z-index: 1; }
 
 .ar-page-kicker {
   display: block;
   margin-bottom: .55rem;
-  color: #8a6812;
+  color: #f4d46c;
   font-size: .64rem;
   font-weight: 750;
   letter-spacing: .14em;
 }
 
 .ar-page .ar-hero h1 {
-  margin: 0 0 .5rem;
-  color: var(--responder-ink);
+  margin: 0;
+  color: #fffdf8;
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   font-weight: 700;
   letter-spacing: -.045em;
@@ -44,9 +48,10 @@
 
 .ar-page .ar-hero p {
   max-width: 68ch;
-  color: var(--responder-muted);
+  margin: 0 0 .25rem;
+  color: rgb(255 253 248 / 78%);
   font-size: .9rem;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 .ar-page .ar-modebar {
@@ -202,12 +207,18 @@
 }
 
 .ar-page .ar-tabs button.active {
-  color: #fff;
-  background: var(--responder-plum);
-  box-shadow: 0 3px 8px rgb(67 37 82 / 18%);
+  border-color: #f4d46c;
+  color: #342247;
+  background: #f4d46c;
+  box-shadow: 0 2px 6px rgb(22 14 37 / 20%);
 }
 
 .ar-page .ar-count { color: #332637; background: #f2d36e; }
+.ar-page .ar-hero .ar-tabs { position: relative; top: auto; z-index: 1; width: fit-content; margin: .35rem 0 0; padding: 4px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 11px; background: rgb(255 255 255 / 8%); box-shadow: none; }
+.ar-page .ar-hero .ar-tabs button { display: inline-flex; min-height: 36px; flex: 0 0 auto; align-items: center; justify-content: center; gap: .35rem; padding: 0 .75rem; border: 1px solid transparent; border-radius: 8px; color: rgb(255 253 248 / 82%); font-size: .75rem; white-space: nowrap; }
+.ar-page .ar-hero .ar-tabs button:hover:not(.active) { color: #fffdf8; background: rgb(255 255 255 / 9%); }
+.ar-page .ar-hero .ar-tabs button.active { border-color: #f4d46c; color: #342247; background: #f4d46c; }
+.ar-page .ar-hero .ar-count { color: #342247; background: rgb(50 27 75 / 12%); }
 .ar-page .ar-tab-body { min-width: 0; }
 .ar-page .ar-card,
 .ar-page .ar-event,
@@ -291,7 +302,9 @@
 
 @media (max-width: 700px) {
   .ar-page { padding-top: 1rem; }
-  .ar-page .ar-hero { padding: 1.2rem; border-radius: 14px; }
+  .ar-page .ar-hero { gap: .45rem; padding: 1rem; border-radius: 15px; }
+  .ar-page .ar-hero .ar-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-top: .35rem; }
+  .ar-page .ar-hero .ar-tabs button { min-width: 0; flex: 1 1 0; padding-inline: .3rem; font-size: .7rem; white-space: normal; text-align: center; }
   .ar-page .ar-modebar { grid-template-columns: 1fr; padding: .9rem; }
   .ar-page .ar-modebar-status,
   .ar-page .ar-killswitch { grid-column: auto; }

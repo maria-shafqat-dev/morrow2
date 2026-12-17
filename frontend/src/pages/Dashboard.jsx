@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ArrowUpRight, Bot, CalendarClock, CalendarDays, ChevronRight,
-  FileText, Film, Link2, MessageSquareReply, PenLine, Users,
+  FileText, Film, Link2, MessageSquareReply, PenLine, ThumbsUp, Users,
   Image as ImageIcon, LineChart, Sparkles, TrendingUp, WandSparkles, Megaphone, Check, RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -108,7 +108,7 @@ function ListSkeleton({ rows = 3 }) {
   );
 }
 
-function DashboardHero({ greeting, lead, connectedCount }) {
+function DashboardHero({ greeting, lead }) {
   return (
     <section className="dash-hero" aria-labelledby="dash-hero-title">
       <CampaignSlideshow />
@@ -119,14 +119,7 @@ function DashboardHero({ greeting, lead, connectedCount }) {
           <span>MARKETING ADVICE</span>
           <p className="dash-hero__lead">{lead}</p>
         </div>
-        <div className="dash-hero__actions">
-          <Button as={Link} to="/create" icon={PenLine} className="dash-hero__cta morrow-yellow-action">Create post</Button>
-          {connectedCount === 0 ? (
-            <Link to="/channels" className="dash-hero__link">Connect a channel <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          ) : (
-            <Link to="/calendar" className="dash-hero__link">Open planner <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          )}
-        </div>
+        <div className="dash-hero__actions"><Button as={Link} to="/create" icon={PenLine} className="dash-hero__cta morrow-yellow-action">Create post</Button></div>
       </div>
     </section>
   );
@@ -142,52 +135,49 @@ function QuickActions() {
 }
 
 function DashboardStats({ posts, accounts, loading, me }) {
-  const [bursts, setBursts] = useState({});
-  const burstTimers = useMemo(() => new Map(), []);
   const upcomingCount = posts.filter((p) => p.status !== 'published' && (parseUtc(p.scheduled_at) || 0) >= new Date()).length;
   const month = new Date();
-  const publishedCount = posts.filter((p) => { const d = parseUtc(p.scheduled_at); return p.status === 'published' && d && d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear(); }).length;
+  const publishedCount = posts.filter((p) => {
+    const date = parseUtc(p.scheduled_at);
+    return p.status === 'published' && date && date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear();
+  }).length;
   const tokenState = currentTokenState();
   const credits = me?.is_unlimited ? 'Unlimited' : (me?.free_tokens ?? tokenState.tokens);
   const stats = [
     { label: 'Scheduled posts', value: upcomingCount, hint: 'View calendar', icon: CalendarDays, to: '/calendar' },
     { label: 'Published this month', value: publishedCount, hint: 'Your monthly progress', icon: TrendingUp },
     { label: 'AI credits remaining', value: credits, hint: 'Available for generations', icon: Sparkles, meter: !me?.is_unlimited && Number(credits) >= 0 ? Math.min(100, Number(credits) / 50 * 100) : null },
-    { label: 'Connected channels', value: `${accounts.filter((a) => a.connected).length} of ${accounts.length || 4}`, hint: 'Manage channels', icon: Users, to: '/channels' },
+    { label: 'Connected channels', value: `${accounts.filter((account) => account.connected).length} of ${accounts.length || 4}`, hint: 'Manage channels', icon: Users, to: '/channels' },
   ];
-  const handleTilt = (event) => {
-    const card = event.currentTarget;
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    card.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`);
-    card.style.setProperty('--tilt-y', `${(x - 0.5) * 9}deg`);
-    card.style.setProperty('--shine-x', `${x * 100}%`);
-    card.style.setProperty('--shine-y', `${y * 100}%`);
-  };
-  const resetTilt = (event) => { event.currentTarget.style.setProperty('--tilt-x', '0deg'); event.currentTarget.style.setProperty('--tilt-y', '0deg'); };
-  const clickBurst = (event, index) => {
-    const card = event.currentTarget.closest('.dash-stat');
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--burst-x', `${event.clientX - rect.left}px`);
-    card.style.setProperty('--burst-y', `${event.clientY - rect.top}px`);
-    setBursts((current) => ({ ...current, [index]: true }));
-    window.clearTimeout(burstTimers.get(index));
-    burstTimers.set(index, window.setTimeout(() => setBursts((current) => ({ ...current, [index]: false })), 650));
-  };
-  return <section className="dash-stats" aria-label="Workspace summary">{stats.map(({ label, value, hint, icon: Icon, to, meter }, index) => <article className={`dash-stat dash-stat--${index + 1} ${bursts[index] ? 'is-bursting' : ''}`} key={label} onMouseMove={handleTilt} onMouseLeave={resetTilt} onClick={(event) => clickBurst(event, index)}><span className="dash-stat__decor" aria-hidden="true"/><span className="dash-stat__icon"><Icon size={20}/><i className="dash-stat__spark"/></span><span className="dash-stat__label">{label}</span><strong className={index === 2 ? 'dash-stat__value--credits' : ''}>{loading ? '—' : value}</strong>{meter !== null && meter !== undefined && <span className="dash-stat__meter"><i style={{ width: `${meter}%` }}/></span>}{to ? <Link to={to} onClick={(event) => { event.stopPropagation(); clickBurst(event, index); }}>{hint}<ArrowUpRight size={13}/></Link> : <small>{hint}</small>}<span className="dash-stat__ripple" key={`ripple-${bursts[index]}`} aria-hidden="true"/>{bursts[index] && <span className="dash-stat__confetti" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--particle': i, '--dx': `${(i - 3.5) * 13}px`, '--dy': `${-28 - (i % 3) * 9}px` }}/>)}</span>}</article>)}</section>;
+
+  return (
+    <section className="dash-stats" aria-label="Workspace summary">
+      {stats.map(({ label, value, hint, icon: Icon, to, meter }, index) => (
+        <article className={`dash-stat dash-stat--${index + 1}`} key={label}>
+          <span className="dash-stat__icon"><Icon size={19} aria-hidden="true" /></span>
+          <span className="dash-stat__label">{label}</span>
+          <strong className={index === 2 ? 'dash-stat__value--credits' : ''}>{loading ? '—' : value}</strong>
+          {meter !== null && meter !== undefined && <span className="dash-stat__meter"><i style={{ width: `${meter}%` }} /></span>}
+          {to ? <Link to={to}>{hint}<ArrowUpRight size={13} aria-hidden="true" /></Link> : <small>{hint}</small>}
+        </article>
+      ))}
+    </section>
+  );
 }
 
-function ConnectedAnalytics() {
+function ConnectedAnalytics({ accounts = [], accountsLoading = false }) {
   const [period, setPeriod] = useState('weekly');
   const [platform, setPlatform] = useState('All Accounts');
   const [analytics, setAnalytics] = useState(null);
+  const connectedAccountCount = accounts.filter((account) => account.connected).length;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [requestKey, setRequestKey] = useState(0);
-  const refreshNext = useRef(false);
   const [activeSlice, setActiveSlice] = useState(null);
-  const [activeBar, setActiveBar] = useState(null);
+  const [activePoint, setActivePoint] = useState(null);
+  const [visibleSeries, setVisibleSeries] = useState({ followers: true, likes: true, comments: true });
+  const refreshNext = useRef(false);
+
   useEffect(() => {
     let cancelled = false;
     const refresh = refreshNext.current;
@@ -219,10 +209,18 @@ function ConnectedAnalytics() {
     setRequestKey((key) => key + 1);
   };
   const monthly = period === 'monthly';
-  const data = analytics?.chart_data || [];
-  const max = Math.max(1, ...data.flatMap((d) => [d.followers, d.likes, d.comments].map(Number)));
-  const engaged = analytics?.interacted_people || 0;
-  const passive = analytics?.non_interacted_people || 0;
+  const sourceData = Array.isArray(analytics?.chart_data) ? analytics.chart_data : [];
+  const fallbackLabels = monthly ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'];
+  const chartData = sourceData.length ? sourceData : fallbackLabels.map((label) => ({ label, followers: 0, likes: 0, comments: 0 }));
+  const chartHasActivity = sourceData.some((point) => [point.followers, point.likes, point.comments].some((value) => Number(value) > 0));
+  const series = [
+    { key: 'followers', label: 'Followers' },
+    { key: 'likes', label: 'Likes' },
+    { key: 'comments', label: 'Comments' },
+  ];
+  const seriesMax = Math.max(1, ...chartData.flatMap((point) => series.map(({ key }) => Number(point[key]) || 0)));
+  const engaged = Number(analytics?.interacted_people) || 0;
+  const passive = Number(analytics?.non_interacted_people) || 0;
   const totalReach = engaged + passive;
   const engagedPercent = totalReach ? Math.round(engaged / totalReach * 100) : 0;
   const circumference = 295.3;
@@ -230,22 +228,104 @@ function ConnectedAnalytics() {
   const passiveArc = circumference - engagedArc;
   const fmt = (value) => Number(value || 0).toLocaleString();
   const fmtPercent = (value) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const fmtAxis = (value) => Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });
   const emptyLabel = loading ? 'Loading live analytics…' : 'No analytics available for this selection.';
+  const metricCards = [
+    { label: 'Followers gained', value: analytics ? '+' + fmt(analytics.followers_gained) : '—', note: fmtPercent(analytics?.growth_percentage) + '% growth', icon: Users, tone: 'mint', trend: true },
+    { label: 'Total likes', value: analytics ? fmt(analytics.total_likes) : '—', note: 'Across posts', icon: ThumbsUp, tone: 'purple' },
+    { label: 'Comments & replies', value: analytics ? fmt(analytics.total_comments) : '—', note: 'Community activity', icon: MessageSquareReply, tone: 'orange' },
+    { label: 'Overall page growth', value: analytics ? fmtPercent(analytics.growth_percentage) + '%' : '—', note: 'Based on follower change', icon: TrendingUp, tone: 'sky' },
+  ];
+  const axisMax = chartHasActivity ? seriesMax : 1;
+  const xForIndex = (index) => 54 + index * (640 / Math.max(1, chartData.length - 1));
+  const pointsForSeries = (key) => chartData.map((point, index) => ({
+    x: xForIndex(index),
+    y: 168 - ((Number(point[key]) || 0) / seriesMax) * 136,
+  }));
+  const smoothPath = (points) => {
+    if (!points.length) return '';
+    let path = 'M ' + points[0].x + ' ' + points[0].y;
+    for (let index = 1; index < points.length; index += 1) {
+      const previous = points[index - 1];
+      const point = points[index];
+      const distance = point.x - previous.x;
+      path += ' C ' + (previous.x + distance / 3) + ' ' + previous.y + ', ' + (point.x - distance / 3) + ' ' + point.y + ', ' + point.x + ' ' + point.y;
+    }
+    return path;
+  };
+  const hoveredData = activePoint ? chartData[activePoint.index] : null;
+  const visibleCount = series.filter(({ key }) => visibleSeries[key]).length;
+
   return <section className="dash-analytics" aria-labelledby="dash-analytics-title">
-    <div className="dash-analytics__header"><div><span className="dash-kicker">ACCOUNT PERFORMANCE</span><h2 id="dash-analytics-title">Connected Accounts Analytics</h2><p>{analytics?.note || 'Live metrics from your connected social accounts'}</p></div>
-      <div className="dash-analytics__controls"><div className="dash-analytics__period" role="group" aria-label="Analytics timeframe">{['weekly', 'monthly'].map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)}>{p === 'weekly' ? 'Weekly' : 'Monthly'}</button>)}</div>
-      <select aria-label="Filter analytics by platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>{['All Accounts', 'Facebook', 'Instagram', 'LinkedIn'].map((p) => <option key={p}>{p}</option>)}</select>
-      <button className="dash-analytics__refresh" type="button" onClick={refreshAnalytics} disabled={loading}><RefreshCw size={14} className={loading ? 'is-spinning' : ''} aria-hidden="true"/>{loading ? 'Refreshing' : 'Refresh'}</button></div>
-    </div>
+    <header className="dash-analytics__header">
+      <div className="dash-analytics__identity">
+        <span className="dash-analytics__identity-icon"><LineChart size={21} aria-hidden="true" /></span>
+        <div><span className="dash-kicker">ACCOUNT PERFORMANCE</span><h2 id="dash-analytics-title">Connected Accounts Analytics</h2><p>{analytics?.note || 'Live metrics from your connected social accounts'}</p></div>
+      </div>
+      <div className="dash-analytics__controls">
+        <div className="dash-analytics__period" role="group" aria-label="Analytics timeframe">{['weekly', 'monthly'].map((value) => <button key={value} type="button" aria-pressed={period === value} onClick={() => setPeriod(value)}>{value === 'weekly' ? 'Weekly' : 'Monthly'}</button>)}</div>
+        <select aria-label="Filter analytics by platform" value={platform} onChange={(event) => setPlatform(event.target.value)}>{['All Accounts', 'Facebook', 'Instagram', 'LinkedIn'].map((value) => <option key={value}>{value}</option>)}</select>
+        <button className="dash-analytics__refresh" type="button" onClick={refreshAnalytics} disabled={loading}><RefreshCw size={14} className={loading ? 'is-spinning' : ''} aria-hidden="true" />{loading ? 'Refreshing' : 'Refresh'}</button>
+      </div>
+    </header>
     {error && <p className="dash-analytics__error" role="alert">{error}</p>}
-    <div className="dash-analytics__metrics">{[
-      ['Followers gained', analytics ? `+${fmt(analytics.followers_gained)}` : '—', `${fmtPercent(analytics?.growth_percentage)}% growth`, 'mint'],
-      ['Total likes', analytics ? fmt(analytics.total_likes) : '—', 'Across posts', 'cyan'],
-      ['Comments & replies', analytics ? fmt(analytics.total_comments) : '—', 'Community activity', 'violet'],
-      ['Overall page growth', analytics ? `${fmtPercent(analytics.growth_percentage)}%` : '—', 'Based on follower change', 'amber'],
-    ].map(([label, value, note, tone]) => <article className={`dash-analytics__metric is-${tone}`} key={label}><small>{label}</small><strong>{loading ? '…' : value}</strong><span>{loading ? 'Loading live data' : note}</span></article>)}</div>
-    <div className="dash-analytics__visuals"><article className="dash-chart-card"><h3>Audience interaction</h3><p>Engagement compared with passive reach</p><div className="dash-donut-row"><div className={`dash-donut ${activeSlice ? `is-${activeSlice}` : ''}`} role="img" aria-label={`Audience interaction: ${engagedPercent} percent engaged, ${100 - engagedPercent} percent passive`}><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="engaged-gradient"><stop stopColor="#22d3ee"/><stop offset="1" stopColor="#10b981"/></linearGradient><linearGradient id="passive-gradient"><stop stopColor="#818cf8"/><stop offset="1" stopColor="#a78bfa"/></linearGradient></defs><circle className="donut-track" cx="60" cy="60" r="47"/><circle className="donut-slice donut-slice--engaged" cx="60" cy="60" r="47" style={{ strokeDasharray: `${engagedArc} ${circumference}`, strokeDashoffset: 0 }} onMouseEnter={() => setActiveSlice('engaged')} onMouseLeave={() => setActiveSlice(null)} onFocus={() => setActiveSlice('engaged')} onBlur={() => setActiveSlice(null)}/><circle className="donut-slice donut-slice--passive" cx="60" cy="60" r="47" style={{ strokeDasharray: `${passiveArc} ${circumference}`, strokeDashoffset: -(engagedArc + 4) }} onMouseEnter={() => setActiveSlice('passive')} onMouseLeave={() => setActiveSlice(null)} onFocus={() => setActiveSlice('passive')} onBlur={() => setActiveSlice(null)}/></svg><div className="dash-donut__center"><strong>{loading ? '—' : `${engagedPercent}%`}</strong><small>interacted</small></div></div><ul className="dash-donut-legend"><li className={activeSlice === 'engaged' ? 'is-active' : ''} onMouseEnter={() => setActiveSlice('engaged')} onMouseLeave={() => setActiveSlice(null)}><i className="engaged"/><span><b>People who interacted</b><small>{fmt(engaged)} people · {engagedPercent}%</small></span></li><li className={activeSlice === 'passive' ? 'is-active' : ''} onMouseEnter={() => setActiveSlice('passive')} onMouseLeave={() => setActiveSlice(null)}><i className="passive"/><span><b>People who did not</b><small>{fmt(passive)} people · {100 - engagedPercent}%</small></span></li></ul></div>{activeSlice && <div className="dash-chart-tooltip" role="status"><strong>{activeSlice === 'engaged' ? `Active Engagement (${engagedPercent}%)` : `Passive Reach (${100 - engagedPercent}%)`}</strong><span>{activeSlice === 'engaged' ? `${fmt(engaged)} people interacted with your content.` : `${fmt(passive)} people were reached without interacting.`}</span></div>}</article>
-      <article className="dash-chart-card dash-chart-card--bars"><h3>Engagement over time</h3><p>{platform} · {monthly ? 'monthly' : 'weekly'} performance</p><div className="dash-chart-legend"><span><i className="followers"/>Followers</span><span><i className="likes"/>Likes</span><span><i className="comments"/>Comments</span></div>{data.length ? <div className={`dash-bars ${monthly ? 'is-monthly' : ''}`} role="img" aria-label={`Live followers, likes, and comments chart for ${period} timeframe`}><div className="dash-bars__axis"><span>{fmt(max)}</span><span>{fmt(Math.round(max*.66))}</span><span>{fmt(Math.round(max*.33))}</span><span>0</span></div>{data.map((d, i) => <div className={`dash-bars__group ${activeBar === i ? 'is-active' : ''}`} key={d.label} onMouseEnter={() => setActiveBar(i)} onMouseLeave={() => setActiveBar(null)} onFocus={() => setActiveBar(i)} onBlur={() => setActiveBar(null)} tabIndex="0" aria-label={`${d.label}: ${d.followers} followers, ${d.likes} likes, ${d.comments} comments`}><div className="dash-bars__set"><i className="followers" style={{ height: `${Math.max(8, d.followers / max * 100)}%` }}/><i className="likes" style={{ height: `${Math.max(8, d.likes / max * 100)}%` }}/><i className="comments" style={{ height: `${Math.max(8, d.comments / max * 100)}%` }}/></div><small>{d.label}</small>{activeBar === i && <div className="dash-bars__tooltip"><b>{d.label} performance</b><span>Followers <strong>+{fmt(d.followers)}</strong></span><span>Likes <strong>{fmt(d.likes)}</strong></span><span>Comments <strong>{fmt(d.comments)}</strong></span></div>}</div>)}</div> : <p className="dash-analytics__empty" role="status">{emptyLabel}</p>}</article></div>
+
+    <div className="dash-analytics__metrics">{metricCards.map(({ label, value, note, icon: Icon, tone, trend }) => (
+      <article className={'dash-analytics__metric is-' + tone} key={label}>
+        <span className="dash-analytics__metric-icon"><Icon size={20} aria-hidden="true" /></span>
+        <small>{label}</small><strong>{loading ? '…' : value}</strong><span className="dash-analytics__metric-note">{loading ? 'Loading live data' : note}</span>
+        {trend && <span className="dash-analytics__metric-trend" aria-hidden="true"><TrendingUp size={15} /></span>}
+      </article>
+    ))}</div>
+
+    <div className="dash-analytics__visuals">
+      <article className="dash-chart-card dash-chart-card--audience">
+        <header className="dash-chart-card__header">
+          <span className="dash-chart-card__icon dash-chart-card__icon--audience"><Users size={18} aria-hidden="true" /></span>
+          <div><h3>Audience interaction</h3><p>Engagement compared with passive reach</p></div>
+          <span className="dash-chart-card__more" aria-hidden="true"><i /><i /><i /></span>
+        </header>
+        <div className="dash-donut-row">
+          <div className={'dash-donut ' + (activeSlice ? 'is-' + activeSlice : '')} role="img" aria-label={'Audience interaction: ' + engagedPercent + ' percent engaged, ' + (100 - engagedPercent) + ' percent passive'}>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="engaged-gradient"><stop stopColor="var(--analytics-mint)" /><stop offset="1" stopColor="var(--accent)" /></linearGradient>
+                <linearGradient id="passive-gradient"><stop stopColor="var(--analytics-purple)" /><stop offset="0.35" stopColor="var(--analytics-violet)" /><stop offset="0.7" stopColor="var(--analytics-orange)" /><stop offset="1" stopColor="var(--highlight)" /></linearGradient>
+              </defs>
+              <circle className="donut-track" cx="60" cy="60" r="47" />
+              <circle className="donut-slice donut-slice--passive" cx="60" cy="60" r="47" style={{ strokeDasharray: passiveArc + ' ' + circumference, strokeDashoffset: -(engagedArc + 4) }} onMouseEnter={() => setActiveSlice('passive')} onMouseLeave={() => setActiveSlice(null)} />
+              <circle className="donut-slice donut-slice--engaged" cx="60" cy="60" r="47" style={{ strokeDasharray: engagedArc + ' ' + circumference, strokeDashoffset: 0 }} onMouseEnter={() => setActiveSlice('engaged')} onMouseLeave={() => setActiveSlice(null)} />
+            </svg>
+            <div className="dash-donut__center"><strong>{loading ? '—' : engagedPercent + '%'}</strong><small>Interacted</small></div>
+          </div>
+          <ul className="dash-donut-legend">
+            <li className={activeSlice === 'engaged' ? 'is-active' : ''} onMouseEnter={() => setActiveSlice('engaged')} onMouseLeave={() => setActiveSlice(null)}><i className="engaged" /><span><b>People who interacted</b><small>{fmt(engaged)} people · {engagedPercent}%</small></span></li>
+            <li className={activeSlice === 'passive' ? 'is-active' : ''} onMouseEnter={() => setActiveSlice('passive')} onMouseLeave={() => setActiveSlice(null)}><i className="passive" /><span><b>People who did not</b><small>{fmt(passive)} people · {100 - engagedPercent}%</small></span></li>
+          </ul>
+        </div>
+        {activeSlice && <div className="dash-chart-tooltip" role="status"><strong>{activeSlice === 'engaged' ? 'Active Engagement (' + engagedPercent + '%)' : 'Passive Reach (' + (100 - engagedPercent) + '%)'}</strong><span>{activeSlice === 'engaged' ? fmt(engaged) + ' people interacted with your content.' : fmt(passive) + ' people were reached without interacting.'}</span></div>}
+      </article>
+
+      <article className="dash-chart-card dash-chart-card--line">
+        <header className="dash-chart-card__header dash-chart-card__header--line">
+          <span className="dash-chart-card__icon dash-chart-card__icon--line"><TrendingUp size={18} aria-hidden="true" /></span>
+          <div><h3>Engagement over time</h3><p>{platform} · {monthly ? 'monthly' : 'weekly'} performance</p></div>
+          <span className="dash-chart-card__period">{monthly ? 'Monthly' : 'Weekly'}</span>
+        </header>
+        <div className="dash-chart-legend" role="group" aria-label="Chart series">
+          {series.map(({ key, label }) => <button key={key} type="button" className={'dash-chart-chip is-' + key + (visibleSeries[key] ? ' is-visible' : '')} aria-pressed={visibleSeries[key]} onClick={() => setVisibleSeries((current) => ({ ...current, [key]: !current[key] }))}><i />{label}</button>)}
+        </div>
+        <div className="dash-line-chart" onMouseLeave={() => setActivePoint(null)}>
+          <svg viewBox="0 0 720 222" preserveAspectRatio="none" role="img" aria-label={'Followers, likes and comments for ' + (monthly ? 'monthly' : 'weekly') + ' performance'}>
+            {[32, 100, 168].map((y, index) => <g key={'row-' + y}><line className="dash-line-chart__grid" x1="48" x2="704" y1={y} y2={y} /><text className="dash-line-chart__axis" x="38" y={y + 4} textAnchor="end">{index === 0 ? fmtAxis(axisMax) : index === 1 ? fmtAxis(axisMax / 2) : '0'}</text></g>)}
+            {chartData.map((point, index) => { const x = xForIndex(index); return <g key={'day-' + index}><line className="dash-line-chart__guide" x1={x} x2={x} y1="32" y2="168" /><text className="dash-line-chart__label" x={x} y="204" textAnchor="middle">{point.label}</text></g>; })}
+            {chartHasActivity && series.filter(({ key }) => visibleSeries[key]).map(({ key }) => { const points = pointsForSeries(key); return <g key={key} className={'dash-line-chart__series dash-line-chart__series--' + key}><path className="dash-line-chart__line" d={smoothPath(points)} />{points.map((point, index) => <circle key={index} className="dash-line-chart__point" cx={point.x} cy={point.y} r="4.5" tabIndex="0" aria-label={chartData[index].label + ' ' + key + ': ' + fmt(chartData[index][key])} onMouseEnter={() => setActivePoint({ key, index, x: point.x, y: point.y })} onFocus={() => setActivePoint({ key, index, x: point.x, y: point.y })} onBlur={() => setActivePoint(null)} />)}</g>; })}
+          </svg>
+          {(!chartHasActivity || visibleCount === 0) && <div className="dash-line-chart__empty"><span><LineChart size={15} aria-hidden="true" /></span><strong>{chartHasActivity ? 'Choose a metric to display' : loading || accountsLoading ? 'Gathering analytics' : connectedAccountCount === 0 ? 'Connect an account to see analytics' : error ? 'Analytics unavailable' : !totalReach ? 'No account activity to show yet' : 'No activity in this period'}</strong>{!loading && !accountsLoading && connectedAccountCount === 0 && <Link to="/channels">Connect accounts <ArrowUpRight size={13} aria-hidden="true" /></Link>}</div>}
+          {hoveredData && activePoint && <div className="dash-line-chart__tooltip" style={{ left: (activePoint.x / 720 * 100) + '%', top: (activePoint.y / 222 * 100) + '%' }}><b>{hoveredData.label}</b>{series.map(({ key, label }) => <span key={key}>{label}<strong>{fmt(hoveredData[key])}</strong></span>)}</div>}
+        </div>
+      </article>
+    </div>
   </section>;
 }
 
@@ -445,19 +525,21 @@ function ChannelsCard({ accounts, loading, onConnect, onDisconnect }) {
       ) : (
         <ul className="dash-channel-list">
           {accounts.map((account) => (
-            <li className="dash-channel dash-channel--icon-only" key={account.platform}>
+            <li className="dash-channel" key={account.platform}>
               <span className={`dash-channel__brand dash-channel__brand--${account.platform}`} title={`${platformLabel(account.platform)} • ${account.connected ? (account.account_name || 'Connected') : 'Not connected'}`} aria-label={`${platformLabel(account.platform)} • ${account.connected ? (account.account_name || 'Connected') : 'Not connected'}`} role="img">
                 <PlatformIcon platform={account.platform} />
               </span>
-              {account.connected ? (
-                <button type="button" className="dash-channel__action is-connected" aria-label={`Disconnect ${platformLabel(account.platform)}`} onClick={() => onDisconnect(account.platform)}>
-                  <span className="dash-channel__action-dot" aria-hidden="true" /><span className="dash-channel__connected-label">Connected</span><span className="dash-channel__disconnect-label">Disconnect</span>
-                </button>
-              ) : (
-                <button type="button" className="dash-channel__action is-disconnected" onClick={() => onConnect(account.platform)}>
-                  Connect <ArrowUpRight size={14} aria-hidden="true" />
-                </button>
-              )}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={account.connected}
+                aria-label={`${account.connected ? 'Disconnect' : 'Connect'} ${platformLabel(account.platform)}`}
+                className={`dash-channel__toggle ${account.connected ? 'is-on' : 'is-off'}`}
+                onClick={() => account.connected ? onDisconnect(account.platform) : onConnect(account.platform)}
+              >
+                <span className="dash-channel__toggle-knob" aria-hidden="true" />
+                <span className="dash-channel__toggle-label">{account.connected ? 'On' : 'Off'}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -613,7 +695,7 @@ export default function Dashboard({ user, onLogout }) {
     <>
       <WorkspaceShell user={me} onLogout={onLogout} active="dashboard">
         <div className="m-page dash">
-          <DashboardHero greeting={greeting} lead={lead} connectedCount={loading ? 1 : connectedCount} />
+          <DashboardHero greeting={greeting} lead={lead} />
           <DashboardStats posts={posts} accounts={safeAccounts} loading={workspaceLoading || loading} me={me} />
           <div className="dash-channels-wide">
               <ChannelsCard
@@ -623,7 +705,7 @@ export default function Dashboard({ user, onLogout }) {
                 onDisconnect={handleDisconnect}
               />
           </div>
-          <ConnectedAnalytics />
+          <ConnectedAnalytics accounts={safeAccounts} accountsLoading={loading} />
         </div>
       </WorkspaceShell>
 

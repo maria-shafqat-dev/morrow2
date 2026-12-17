@@ -188,19 +188,18 @@
   .marketing-page .marketing-analytics { align-items: flex-start; }
 }
 
-/* Marketing workspace makeover: an editorial plum masthead, warm paper canvas,
-   and saffron action color give this area a distinct campaign-planning mood. */
+/* Keep Marketing on the shared Morrow plum, violet, and gold workspace palette. */
 .m-content--marketing {
   --mk-ink: #251b32;
-  --mk-muted: #70677a;
+  --mk-muted: #746c7a;
   --mk-plum: #321b4b;
-  --mk-plum-light: #54356f;
-  --mk-paper: #f7f3eb;
-  --mk-card: #fffefa;
-  --mk-line: #e8e0d3;
-  --mk-gold: #f3c84b;
-  --mk-gold-soft: #fff5cf;
-  --mk-lilac: #eee8f4;
+  --mk-plum-light: #654276;
+  --mk-paper: #f7f7fc;
+  --mk-card: #fff;
+  --mk-line: #e8e6ef;
+  --mk-gold: #ffd21f;
+  --mk-gold-soft: #fff9e5;
+  --mk-lilac: #f6f0f8;
   background: var(--mk-paper);
 }
 .marketing-page {
@@ -211,76 +210,76 @@
 .marketing-page .m-page-header {
   position: relative;
   isolation: isolate;
-  min-height: 220px;
-  align-items: flex-end;
-  margin: 0 0 24px;
-  padding: clamp(26px, 4vw, 46px);
+  min-height: 0;
+  align-items: center;
+  margin: 0 0 20px;
+  padding: 19px 22px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--mk-plum) 70%, white);
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 90% 5%, rgb(255 255 255 / 12%), transparent 38%),
-    linear-gradient(118deg, var(--mk-plum) 0%, #40245c 58%, var(--mk-plum-light) 100%);
-  box-shadow: 0 20px 44px -28px rgb(49 26 75 / 55%);
+  border: 1px solid #4a3061;
+  border-radius: 17px;
+  background: linear-gradient(138deg, #321b4b 0%, #472a60 58%, #654276 100%);
+  box-shadow: 0 12px 26px -20px rgb(50 27 75 / 55%);
 }
 .marketing-page .m-page-header::before,
 .marketing-page .m-page-header::after {
   position: absolute;
   z-index: -1;
-  right: 7%;
-  top: -92px;
-  width: 320px;
-  height: 320px;
-  border: 1px solid rgb(255 255 255 / 15%);
+  right: 4%;
+  top: -76px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgb(255 255 255 / 12%);
   border-radius: 50%;
   content: "";
   pointer-events: none;
 }
 .marketing-page .m-page-header::after {
-  top: -38px;
-  right: 2%;
-  width: 210px;
-  height: 210px;
-  border-color: rgb(243 200 75 / 58%);
-  box-shadow: 0 0 0 26px rgb(255 255 255 / 3%), 0 0 0 54px rgb(255 255 255 / 2%);
+  top: -36px;
+  right: 1%;
+  width: 150px;
+  height: 150px;
+  border-color: rgb(243 200 75 / 30%);
+  box-shadow: 0 0 0 20px rgb(255 255 255 / 3%), 0 0 0 42px rgb(255 255 255 / 2%);
 }
 .marketing-page .m-page-header__text { max-width: 660px; }
 .marketing-page .m-page-header__eyebrow {
   display: inline-flex;
-  min-height: 28px;
-  align-items: center;
-  margin: 0 0 13px;
-  padding: 5px 11px;
-  border: 1px solid rgb(243 200 75 / 42%);
-  border-radius: 999px;
-  background: rgb(243 200 75 / 12%);
-  color: #f8d975;
-  font-size: .66rem;
-  font-weight: 750;
-  letter-spacing: .13em;
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f4d46c;
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.3;
 }
 .marketing-page .m-page-header__title {
-  max-width: 15ch;
-  overflow-wrap: anywhere;
+  max-width: 24ch;
   color: #fffdf8;
-  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  font-size: clamp(1.45rem, 2.5vw, 1.8rem);
   font-weight: 700;
-  letter-spacing: -.055em;
+  letter-spacing: -.04em;
+  line-height: 1.15;
 }
 .marketing-page .m-page-header__subtitle {
-  max-width: 56ch;
-  margin-top: 11px;
-  color: rgb(255 253 248 / 76%);
-  font-size: .92rem;
-  line-height: 1.65;
+  max-width: 68ch;
+  margin-top: 5px;
+  color: rgb(255 253 248 / 78%);
+  font-size: .82rem;
+  line-height: 1.45;
 }
 .marketing-page .m-page-header__subtitle strong { color: #ffe58a; font-weight: 750; }
 .marketing-page .m-page-header__actions { z-index: 1; }
 .marketing-page .marketing-manage-link {
-  min-height: 43px;
-  padding: 0 15px;
+  min-height: 38px;
+  padding: 0 13px;
   border: 1px solid rgb(255 255 255 / 23%);
-  border-radius: 11px;
+  border-radius: 10px;
   background: rgb(255 255 255 / 8%);
   color: #fffdf8;
   backdrop-filter: blur(8px);
@@ -408,6 +407,15 @@
   color: #594e61;
 }
 .marketing-page .market-platform-pill.active { border-color: #bda9cc; background: var(--mk-lilac); color: var(--mk-plum); box-shadow: inset 0 0 0 1px #bda9cc; }
+.marketing-page .market-platform-icon { width: 15px; height: 15px; flex: 0 0 15px; color: var(--platform-color, currentColor); }
+.marketing-page .market-platform-icon.is-facebook { color: var(--platform-facebook); }
+.marketing-page .market-platform-icon.is-instagram { color: var(--platform-instagram); }
+.marketing-page .market-platform-icon.is-linkedin { color: var(--platform-linkedin); }
+.marketing-page .market-leader-card .platform-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; color: #fff; font-size: .72rem; line-height: 1.2; }
+.marketing-page .market-leader-card .platform-badge svg { width: 13px; height: 13px; flex: 0 0 13px; }
+.marketing-page .market-leader-card .platform-badge.badge-facebook { background: var(--platform-facebook); }
+.marketing-page .market-leader-card .platform-badge.badge-linkedin { background: var(--platform-linkedin); }
+.marketing-page .market-leader-card .platform-badge.badge-instagram { background: var(--platform-instagram-gradient); }
 .marketing-page .market-controls > .btn { min-height: 47px; border-radius: 12px; }
 .marketing-page .market-scan-meta { border-color: #eadfb6; background: #fff9df; color: #67572a; }
 .marketing-page .market-scan-meta span { border-color: #ecdfac; background: #fffdf5; }
@@ -474,9 +482,9 @@
 .marketing-page :is(a, button, input, select, summary):focus-visible { outline: 3px solid #b28bc8; outline-offset: 3px; }
 @media (max-width: 760px) {
   .marketing-page { padding-top: 18px; }
-  .marketing-page .m-page-header { min-height: 0; gap: 20px; padding: 24px 20px; border-radius: 19px; }
-  .marketing-page .m-page-header::before { right: -110px; }
-  .marketing-page .m-page-header::after { right: -135px; }
+  .marketing-page .m-page-header { min-height: 0; gap: 14px; padding: 17px 18px; border-radius: 16px; }
+  .marketing-page .m-page-header::before { right: -70px; }
+  .marketing-page .m-page-header::after { right: -45px; }
   .marketing-overview { grid-template-columns: minmax(0, 1fr); }
   .marketing-page .marketing-overview__brand,
   .marketing-page .marketing-overview__signal { min-height: 116px; padding: 18px; }

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { isAuthenticated } from '../auth';
 import { useLanguage } from '../i18n/LanguageContext';
-import LanguageSelector from './LanguageSelector';
 import { Logo } from './ui';
 
 function Navbar({ user, onLogout, active }) {
@@ -50,7 +49,6 @@ function Navbar({ user, onLogout, active }) {
                 {t('nav.admin')}
               </Link>
             )}
-            <LanguageSelector />
             <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '0 0.5rem' }}>
               {user?.username}
             </span>
@@ -70,7 +68,6 @@ function Navbar({ user, onLogout, active }) {
             <Link to="/about" className={`nav-link ${active === 'about' ? 'active' : ''}`}>
               {t('nav.about')}
             </Link>
-            <LanguageSelector />
             <Link to="/login" className="btn btn-glass btn-sm">
               {t('nav.login')}
             </Link>

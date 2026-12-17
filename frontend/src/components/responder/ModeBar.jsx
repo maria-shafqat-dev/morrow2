@@ -26,10 +26,10 @@ export default function ModeBar({ modes, onUpdate, onOpenRules }) {
       ? 'Auto-replies are paused'
       : `${MODE_META[mode].label} is active`;
   const detail = !responderOn
-    ? `Incoming comments are only logged. ${MODE_META[mode].label} will apply when you turn the auto-responder on.`
+    ? 'Incoming comments are being logged. Turn the responder on to reply.'
     : paused
-      ? 'Automatic replies are paused. Resume them to apply the selected reply mode.'
-      : MODE_META[mode].desc;
+      ? 'Automatic replies are paused. Resume to use the selected mode.'
+      : '';
 
   return (
     <section className={`ar-modebar is-${status}`} aria-label="Reply mode">
@@ -39,13 +39,13 @@ export default function ModeBar({ modes, onUpdate, onOpenRules }) {
         </span>
         <div>
           <strong>{headline}</strong>
-          <p>{detail}</p>
+          {detail && <p>{detail}</p>}
           {(overrides.length > 0 || alwaysRules.length > 0) && (
             <small>
               {overrides.length > 0 && `${overrides.length} ${overrides.length === 1 ? 'channel uses' : 'channels use'} its own mode`}
               {overrides.length > 0 && alwaysRules.length > 0 && ' · '}
               {alwaysRules.length > 0 && `${alwaysRules.length} ${alwaysRules.length === 1 ? 'rule is' : 'rules are'} always reviewed`}
-              {' · see Rules & Replies'}
+              {' · configured in Rules & Replies'}
             </small>
           )}
           {!responderOn && (
@@ -76,7 +76,7 @@ export default function ModeBar({ modes, onUpdate, onOpenRules }) {
       </div>
 
       <label className={`ar-killswitch ${paused ? 'on' : ''}`}>
-        <span><strong>Pause all auto-replies</strong><small>{paused ? 'Paused: nothing posts on its own' : 'Emergency stop, applies instantly'}</small></span>
+        <span><strong>Pause all auto-replies</strong><small>{paused ? 'Replies stay paused until you resume' : 'Temporarily stop replies across every channel'}</small></span>
         <button
           type="button"
           role="switch"

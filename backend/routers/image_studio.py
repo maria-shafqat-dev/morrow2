@@ -9,10 +9,12 @@ import json
 import logging
 import re
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
 import httpx
+from google.api_core.exceptions import FailedPrecondition
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
@@ -168,7 +170,33 @@ async def list_generated_images(request: Request, user: dict = Depends(get_curre
         .where(filter=firebase_db.FieldFilter("user_id", "==", user["id"]))
     )
     count = await firebase_db.count(query)
-    records = await firebase_db.fetch(query.order_by("created_at", direction=firebase_db.DESCENDING).limit(100))
+    try:
+        records = await firebase_db.fetch(
+            query.order_by("created_at", direction=firebase_db.DESCENDING).limit(100)
+        )
+    except FailedPrecondition as exc:
+        if "requires an index" not in str(exc).lower():
+            raise
+        # Keep the library available while Firestore builds the composite index.
+        records = await firebase_db.fetch(query)
+        def created_at_timestamp(record: dict) -> float:
+            value = record.get("created_at")
+            if isinstance(value, datetime):
+                if value.tzinfo is None:
+                    value = value.replace(tzinfo=timezone.utc)
+                return value.timestamp()
+            if isinstance(value, str):
+                try:
+                    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    return parsed.timestamp()
+                except ValueError:
+                    pass
+            return float("-inf")
+        records.sort(key=created_at_timestamp, reverse=True)
+        records = records[:100]
+        logger.warning("Firestore Image Library index is building; sorted the user's images locally.")
     images = []
     for record in records:
         image_id = record.get("id", "")
@@ -180,6 +208,8 @@ async def list_generated_images(request: Request, user: dict = Depends(get_curre
             "prompt": record.get("prompt", ""),
             "provider": record.get("provider", ""),
             "brand_colors": record.get("brand_colors", []),
+            "aspect_ratio": record.get("aspect_ratio", "1:1"),
+            "visual_style": record.get("visual_style", "Modern"),
             "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else created_at,
             "url": f"{str(request.base_url).rstrip('/')}/uploads/image-library/{_image_folder(user['id'])}/{image_id}.png",
         })
@@ -206,10 +236,14 @@ async def save_generated_image(
     prompt: str = Form(..., max_length=MAX_PROMPT_LENGTH),
     provider: str = Form(...),
     brand_colors: str = Form("[]", max_length=256),
+    aspect_ratio: str = Form("1:1"),
+    visual_style: str = Form("Modern", max_length=40),
     user: dict = Depends(get_current_user),
 ):
     if provider not in {"pollinations", "gemini"}:
         raise HTTPException(status_code=422, detail="Choose a valid image provider.")
+    if aspect_ratio not in {"1:1", "4:5", "16:9", "9:16"}:
+        raise HTTPException(status_code=422, detail="Choose a supported image aspect ratio.")
     if not prompt.strip():
         raise HTTPException(status_code=422, detail="The image prompt cannot be blank.")
     raw = await file.read(MAX_LIBRARY_IMAGE_BYTES + 1)
@@ -244,6 +278,8 @@ async def save_generated_image(
         "prompt": prompt.strip(),
         "provider": provider,
         "brand_colors": colors,
+        "aspect_ratio": aspect_ratio,
+        "visual_style": visual_style.strip() or "Modern",
         "created_at": created_at,
         "filename": f"{image_id}.png",
     }
@@ -262,6 +298,8 @@ async def save_generated_image(
             "prompt": record["prompt"],
             "provider": provider,
             "brand_colors": colors,
+            "aspect_ratio": aspect_ratio,
+            "visual_style": record["visual_style"],
             "created_at": created_at_text,
             "url": f"{str(request.base_url).rstrip('/')}/uploads/image-library/{_image_folder(user['id'])}/{image_id}.png",
         }
@@ -529,7 +567,7 @@ async def brand_kit_suggestions(user: dict = Depends(get_current_user)):
     return {"suggestions": suggestions, "source": "gemini"}
 
 
-async def _generate_gemini(prompt: str, logo_bytes: bytes | None) -> tuple[bytes, str]:
+async def _generate_gemini(prompt: str, logo_bytes: bytes | None, aspect_ratio: str = "1:1") -> tuple[bytes, str]:
     if not GEMINI_API_KEY:
         raise HTTPException(status_code=503, detail="Image generation is not configured. Please contact support.")
     inputs: list[dict] = [{"type": "text", "text": prompt}]
@@ -547,7 +585,7 @@ async def _generate_gemini(prompt: str, logo_bytes: bytes | None) -> tuple[bytes
                 json={
                     "model": GEMINI_IMAGE_MODEL,
                     "input": inputs,
-                    "response_format": {"type": "image", "mime_type": "image/png", "aspect_ratio": "1:1", "image_size": "1K"},
+                    "response_format": {"type": "image", "mime_type": "image/png", "aspect_ratio": aspect_ratio, "image_size": "1K"},
                 },
             )
     except httpx.TimeoutException as exc:
@@ -589,7 +627,7 @@ async def _generate_gemini(prompt: str, logo_bytes: bytes | None) -> tuple[bytes
         raise HTTPException(status_code=502, detail="Unable to generate your image right now. Please try again.") from exc
 
 
-def _with_logo(image_bytes: bytes, logo_bytes: bytes | None) -> bytes:
+def _with_logo(image_bytes: bytes, logo_bytes: bytes | None, placement: str = "bottom-right") -> bytes:
     if not logo_bytes:
         return image_bytes
     try:
@@ -603,7 +641,9 @@ def _with_logo(image_bytes: bytes, logo_bytes: bytes | None) -> bytes:
         draw = ImageDraw.Draw(badge)
         draw.rounded_rectangle((0, 0, badge.width - 1, badge.height - 1), radius=max(8, inset), fill=(255, 255, 255, 232))
         badge.alpha_composite(logo, (inset, inset))
-        base.alpha_composite(badge, (max(pad, base.width - badge.width - pad), max(pad, base.height - badge.height - pad)))
+        x = pad if placement.endswith("left") else max(pad, base.width - badge.width - pad)
+        y = pad if placement.startswith("top") else max(pad, base.height - badge.height - pad)
+        base.alpha_composite(badge, (x, y))
         output = io.BytesIO()
         base.save(output, format="PNG", optimize=True)
         return output.getvalue()
@@ -627,12 +667,19 @@ async def generate_branded_image(
     prompt: str = Form(..., max_length=MAX_PROMPT_LENGTH),
     provider: str = Form("pollinations"),
     apply_brand_kit: bool = Form(True),
+    aspect_ratio: str = Form("1:1"),
+    logo_placement: str = Form("bottom-right"),
     user: dict = Depends(require_token),
 ):
     if not prompt.strip():
         raise HTTPException(status_code=400, detail="Describe the image you want to create.")
     if provider not in {"pollinations", "gemini"}:
         raise HTTPException(status_code=400, detail="Choose a valid creative style.")
+    image_dimensions = {"1:1": (1024, 1024), "4:5": (800, 1000), "16:9": (1024, 576), "9:16": (576, 1024)}
+    if aspect_ratio not in image_dimensions:
+        raise HTTPException(status_code=422, detail="Choose a supported image aspect ratio.")
+    if logo_placement not in {"top-left", "top-right", "bottom-left", "bottom-right"}:
+        raise HTTPException(status_code=422, detail="Choose a supported logo placement.")
     if provider == "pollinations":
         if image_provider.problem():
             logger.error("Image Studio image provider is not configured: %s", image_provider.problem())
@@ -692,13 +739,12 @@ async def generate_branded_image(
         full_prompt = _brand_prompt(prompt, profile, bool(logo_bytes), analysis)
 
     if provider == "gemini":
-        image_bytes, _ = await _generate_gemini(full_prompt, logo_bytes)
+        image_bytes, _ = await _generate_gemini(full_prompt, logo_bytes, aspect_ratio)
     else:
         try:
             image_bytes, _ = await image_provider.generate(
                 full_prompt,
-                limits.STARTER_IMAGE_SIZE,
-                limits.STARTER_IMAGE_SIZE,
+                *image_dimensions[aspect_ratio],
                 model="black-forest-labs/flux.1-schnell",
             )
         except image_provider.ImageProviderError as exc:
@@ -711,7 +757,7 @@ async def generate_branded_image(
             logger.error("Image Studio image provider failed (HTTP %s, code=%s): %s", exc.status, exc.code, exc.reason)
             raise HTTPException(status_code=status_code, detail=detail) from exc
 
-    image_bytes = _with_logo(_normalize_png(image_bytes), logo_bytes)
+    image_bytes = _with_logo(_normalize_png(image_bytes), logo_bytes, logo_placement)
     await limits.consume(user, "images", 1, action="image_generation", endpoint="POST /api/image-studio/generate")
     await deduct_token(user)
     await record_usage(user, "image_generation", "Generated a branded image", f"{provider} · {prompt.strip()[:90]}")

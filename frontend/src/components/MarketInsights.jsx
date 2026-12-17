@@ -4,6 +4,7 @@ import { BarChart3, ExternalLink, Globe2, Lightbulb, Rocket, Search, Target, Tro
 import api from '../api/axios';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useDraft } from '../draft/DraftContext';
+import { PlatformIcon } from './ui/PlatformTile';
 
 const PREMIUM_BTN = 'tech-action-btn transition-all duration-200 ease-out';
 
@@ -156,7 +157,7 @@ function MarketInsights({ user }) {
             <div className="market-platform-row">
               {['facebook', 'linkedin', 'instagram'].map((p) => (
                 <button key={p} type="button" className={`market-platform-pill ${selectedPlatforms.includes(p) ? 'active' : ''}`} onClick={() => togglePlatform(p)}>
-                  <span className={`market-platform-dot ${p}`} />
+                  <PlatformIcon platform={p} className={`market-platform-icon is-${p}`} />
                   <span>{PLATFORM_META[p].label}</span>
                 </button>
               ))}
@@ -206,6 +207,7 @@ function MarketInsights({ user }) {
                     <div className="market-leader-top">
                       <strong>{c.name || t('market.unknownLeader')}</strong>
                       <span className={`platform-badge ${PLATFORM_META[c.platform]?.badge || 'badge-facebook'}`}>
+                        <PlatformIcon platform={c.platform} />
                         {PLATFORM_META[c.platform]?.label || c.platform}
                       </span>
                     </div>
@@ -249,6 +251,7 @@ function MarketInsights({ user }) {
             <div className="tactics-tabs market-tabs">
               {['facebook', 'instagram', 'linkedin'].map((p) => (
                 <button key={p} className={`tactics-tab ${activePlatform === p ? 'active' : ''}`} onClick={() => setActivePlatform(p)}>
+                  <PlatformIcon platform={p} className={`market-platform-icon is-${p}`} />
                   {PLATFORM_META[p].label}
                 </button>
               ))}

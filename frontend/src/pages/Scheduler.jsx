@@ -305,7 +305,7 @@ function Scheduler({ user, onLogout }) {
     <>
       <WorkspaceShell user={user} onLogout={onLogout} active="scheduler">
       <div className="m-page scheduler-page">
-        <div className="scheduler-head">
+        <div className="scheduler-head m-page-banner">
           <div className="scheduler-heading">
             <h2>Schedule a post</h2>
             <p>Choose a day, time, and connected channel. Your post will appear in the planner.</p>

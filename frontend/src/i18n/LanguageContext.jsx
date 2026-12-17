@@ -1,27 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_LANGUAGE, RTL_LANGUAGES, SUPPORTED_LANGUAGES, translations } from './translations';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { DEFAULT_LANGUAGE, translations } from './translations';
 
 const LanguageContext = createContext(null);
-const STORAGE_KEY = 'brandora_lang';
-
-function getInitialLanguage() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return SUPPORTED_LANGUAGES.some((item) => item.code === saved) ? saved : DEFAULT_LANGUAGE;
-  } catch {
-    return DEFAULT_LANGUAGE;
-  }
-}
-
 export function LanguageProvider({ children }) {
-  const [language, setLanguageState] = useState(getInitialLanguage);
-  const setLanguage = useCallback((next) => {
-    if (!SUPPORTED_LANGUAGES.some((item) => item.code === next)) return;
-    setLanguageState(next);
-    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* storage may be disabled */ }
-  }, []);
-
-  const dir = RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+  const language = DEFAULT_LANGUAGE;
+  const dir = 'ltr';
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = dir;
@@ -36,7 +19,7 @@ export function LanguageProvider({ children }) {
     );
   }, [language]);
 
-  const context = useMemo(() => ({ language, setLanguage, dir, t }), [language, setLanguage, dir, t]);
+  const context = useMemo(() => ({ language, dir, t }), [language, dir, t]);
   return <LanguageContext.Provider value={context}>{children}</LanguageContext.Provider>;
 }
 

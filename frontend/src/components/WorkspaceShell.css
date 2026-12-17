@@ -66,6 +66,7 @@
 .m-sidebar__brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .m-sidebar__brand:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sidebar-accent); }
 .m-sidebar__close-mobile { display: none; }
+.m-sidebar__collapse { display: none; }
 
 /* Create post: the one yellow action in the sidebar. */
 .m-rail-create {
@@ -363,4 +364,28 @@
 @media (prefers-reduced-motion: reduce) {
   .m-sidebar, .m-sidebar.is-open { transition: none; }
   .m-rail-create, .m-rail-create__icon, .m-nav__link, .m-nav__icon { transition: none; }
+}
+
+
+/* Desktop sidebar collapse: keep every destination available in the icon rail. */
+@media (min-width: 768px) {
+  .m-app { --sidebar-current-width: var(--sidebar-width); }
+  .m-app.is-sidebar-collapsed { --sidebar-current-width: 76px; }
+  .m-sidebar { width: var(--sidebar-current-width); transition: width 220ms ease; }
+  .m-main { margin-inline-start: var(--sidebar-current-width); transition: margin-inline-start 220ms ease; }
+  .m-sidebar__head { justify-content: space-between; }
+  .m-sidebar__brand { flex: 1 1 auto; }
+  .m-sidebar__collapse { display: inline-flex; flex: 0 0 38px; }
+  .m-app.is-sidebar-collapsed .m-sidebar__head { flex-direction: column; align-items: center; gap: 6px; }
+  .m-app.is-sidebar-collapsed .m-sidebar__brand { flex: 0 0 auto; justify-content: center; padding: 2px; }
+  .m-app.is-sidebar-collapsed .m-sidebar__label { display: none; }
+  .m-app.is-sidebar-collapsed .m-nav__heading { display: none; }
+  .m-app.is-sidebar-collapsed .m-nav__link { justify-content: center; gap: 0; padding-inline: 0; }
+  .m-app.is-sidebar-collapsed .m-nav__icon { width: 42px; }
+  .m-app.is-sidebar-collapsed .m-rail-create { justify-content: center; gap: 0; padding-inline: 4px; }
+  .m-app.is-sidebar-collapsed .m-sidebar__footer .m-nav__link { justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-sidebar, .m-main { transition: none; }
 }

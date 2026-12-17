@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api, { extractApiError } from '../api/axios';
 import { useLanguage } from '../i18n/LanguageContext';
-import { SUPPORTED_LANGUAGES } from '../i18n/translations';
 import WorkspaceShell from '../components/WorkspaceShell';
 import './Profile.css';
 
@@ -45,7 +44,7 @@ function memberSince(value, language) {
 }
 
 export default function Profile({ user, onLogout }) {
-  const { t, language, setLanguage } = useLanguage();
+  const { t, language } = useLanguage();
   const fileRef = useRef(null);
   const [profileUser, setProfileUser] = useState(user || {});
   const [loading, setLoading] = useState(true);
@@ -134,7 +133,7 @@ export default function Profile({ user, onLogout }) {
   return (
     <WorkspaceShell user={profileUser} onLogout={onLogout} active="profile">
       <div className="m-page profile-page">
-        <header className="account-page-head">
+        <header className="account-page-head m-page-banner">
           <span className="account-page-head__eyebrow">WORKSPACE SETTINGS</span>
           <h1>My account</h1>
           <p>Manage your personal details, profile photo and preferences.</p>
@@ -195,15 +194,6 @@ export default function Profile({ user, onLogout }) {
                   <span className="account-business-link__copy"><strong>Business Profile</strong><small>Business details and social accounts</small></span>
                   <ArrowUpRight size={16} />
                 </Link>
-              </section>
-
-              <section className="account-card account-preferences">
-                <div className="account-card__heading"><div><h2>Preferences</h2><p>Choose the language used in Morrow.</p></div></div>
-                <label className="account-language">Interface language
-                  <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                    {SUPPORTED_LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
-                  </select>
-                </label>
               </section>
 
               <section className="account-card account-security">

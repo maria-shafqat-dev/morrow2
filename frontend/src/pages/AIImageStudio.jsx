@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, BadgeCheck, Check, Download, Eye, FolderOpen, ImagePlus, LoaderCircle, Palette, Sparkles, Trash2, Type, Upload } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowUpRight, BadgeCheck, Check, ChevronDown, Download, Eye, FolderOpen, ImagePlus, LoaderCircle, Palette, Plus, Search, SlidersHorizontal, Sparkles, Trash2, Type, Upload, X } from 'lucide-react';
 import toastApi from 'react-hot-toast';
 import api from '../api/axios';
 import { ensureToken } from '../api/tokens';
 import WorkspaceShell from '../components/WorkspaceShell';
-import SocialPostPreview from '../components/SocialPostPreview';
 import { Button } from '../components/ui';
 import './AIImageStudio.css';
 
@@ -138,7 +138,8 @@ export default function AIImageStudio({ user, onLogout }) {
   const [providerStatusError, setProviderStatusError] = useState('');
   const [provider, setProvider] = useState('pollinations');
   const [prompt, setPrompt] = useState('');
-  const [loading, setLoading] = useState(true);
+  // Show the workspace immediately; settings and provider checks hydrate it in the background.
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [brandKitSaved, setBrandKitSaved] = useState(false);
   const [brandKitApplied, setBrandKitApplied] = useState(false);
@@ -158,12 +159,24 @@ export default function AIImageStudio({ user, onLogout }) {
   const [outputMeta, setOutputMeta] = useState(null);
   const [savingImage, setSavingImage] = useState(false);
   const [savedOutputId, setSavedOutputId] = useState('');
-  const [postCaption, setPostCaption] = useState('');
+  const [fontFamily, setFontFamily] = useState('Inter');
   const [libraryImages, setLibraryImages] = useState([]);
   const [libraryCount, setLibraryCount] = useState(0);
   const [libraryLoading, setLibraryLoading] = useState(true);
+  const [libraryWarning, setLibraryWarning] = useState('');
   const [deleteAllConfirm, setDeleteAllConfirm] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
+  const [studioTab, setStudioTab] = useState('generate');
+  const [brandEditorOpen, setBrandEditorOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [aspectRatio, setAspectRatio] = useState('1:1');
+  const [visualStyle, setVisualStyle] = useState('Modern');
+  const [logoPlacement, setLogoPlacement] = useState('bottom-right');
+  const [librarySearch, setLibrarySearch] = useState('');
+  const [libraryModelFilter, setLibraryModelFilter] = useState('all');
+  const [libraryAspectFilter, setLibraryAspectFilter] = useState('all');
+  const [libraryDateFilter, setLibraryDateFilter] = useState('all');
+  const [selectedImage, setSelectedImage] = useState(null);
   const logoInput = useRef(null);
   const colors = profile.colors?.length ? profile.colors : DEFAULT_PROFILE.colors;
   const brandKitForced = provider === 'gemini';
@@ -181,9 +194,11 @@ export default function AIImageStudio({ user, onLogout }) {
       const remoteImages = Array.isArray(data.images) ? data.images : [];
       setLibraryImages([...localImages, ...remoteImages].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
       setLibraryCount((data.count || remoteImages.length) + localImages.length);
+      setLibraryWarning('');
     } catch (error) {
       setLibraryImages(localImages);
       setLibraryCount(localImages.length);
+      setLibraryWarning('Cloud library is unavailable. Showing images saved on this device. Check your connection and refresh to try again.');
       toast.error(error.response?.data?.detail || 'Could not load cloud Image Library images. Showing images saved on this device.');
     } finally {
       setLibraryLoading(false);
@@ -286,6 +301,15 @@ export default function AIImageStudio({ user, onLogout }) {
     setBrandKitApplied(false);
   };
   const updateColor = (index, value) => updateProfile({ colors: colors.map((color, i) => i === index ? value.toUpperCase() : color) });
+  const addBrandColor = () => {
+    if (colors.length >= 3) return;
+    const nextColor = DEFAULT_PROFILE.colors[colors.length] || '#713BFA';
+    updateProfile({ colors: [...colors, nextColor] });
+  };
+  const removeBrandColor = (index) => {
+    if (colors.length <= 1) return;
+    updateProfile({ colors: colors.filter((_, colorIndex) => colorIndex !== index) });
+  };
 
   useEffect(() => {
     if (!brandKitSaved) {
@@ -334,6 +358,7 @@ export default function AIImageStudio({ user, onLogout }) {
       setBrandKitSaved(true);
       setBrandKitApplied(false);
       toast.success('Brand kit saved.');
+      setBrandEditorOpen(false);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Could not save your brand kit.');
     } finally {
@@ -393,6 +418,8 @@ export default function AIImageStudio({ user, onLogout }) {
       form.append('prompt', meta.prompt || 'Generated image');
       form.append('provider', meta.provider || provider);
       form.append('brand_colors', JSON.stringify(meta.brandColors || []));
+      form.append('aspect_ratio', meta.aspectRatio || aspectRatio);
+      form.append('visual_style', meta.visualStyle || visualStyle);
       const { data } = await api.post('/image-studio/images', form);
       const image = data.image;
       setLibraryImages((current) => [image, ...current.filter((item) => item.id !== image.id)].slice(0, 100));
@@ -408,6 +435,8 @@ export default function AIImageStudio({ user, onLogout }) {
           prompt: meta.prompt || 'Generated image',
           provider: meta.provider || provider,
           brand_colors: meta.brandColors || [],
+          aspect_ratio: meta.aspectRatio || aspectRatio,
+          visual_style: meta.visualStyle || visualStyle,
           created_at: new Date().toISOString(),
         };
         const localImages = [localImage, ...readLocalLibrary()].slice(0, 12);
@@ -487,15 +516,18 @@ export default function AIImageStudio({ user, onLogout }) {
       saveLocalBrandProfile(normalized);
       setBrandKitSaved(true);
       const form = new FormData();
-      form.append('prompt', prompt.trim());
+      const generationPrompt = `${prompt.trim()}\n\nVisual direction: ${visualStyle}. Compose for a ${aspectRatio} aspect ratio${profile.include_text ? ` and use ${TYPOGRAPHY_OPTIONS.find((item) => item.value === profile.typography_style)?.label || 'Modern Sans'} typography in a ${fontFamily} typeface` : ', with no text overlay'}.`;
+      form.append('prompt', generationPrompt);
       form.append('provider', provider);
       form.append('apply_brand_kit', String(shouldApplyBrandKit));
+      form.append('aspect_ratio', aspectRatio);
+      form.append('logo_placement', logoPlacement);
       const result = await api.post('/image-studio/generate', form, { responseType: 'blob', timeout: 200000 });
       const file = new File([result.data], 'morrow-branded-image.png', { type: result.headers['content-type'] || 'image/png' });
       if (outputUrl) URL.revokeObjectURL(outputUrl);
       setOutputFile(file);
       setOutputUrl(URL.createObjectURL(file));
-      setOutputMeta({ prompt: prompt.trim(), provider, brandColors: shouldApplyBrandKit ? colors.slice(0, 3) : [] });
+      setOutputMeta({ prompt: generationPrompt, provider, brandColors: shouldApplyBrandKit ? colors.slice(0, 3) : [], aspectRatio, visualStyle });
       setSavedOutputId('');
       setBrandKitApplied(shouldApplyBrandKit);
       toastApi.success('Morrow: Your visual is ready to use.');
@@ -541,6 +573,43 @@ export default function AIImageStudio({ user, onLogout }) {
       const { data } = await api.post('/canva/make-editable', form, { timeout: 180000 });
       setEditUrl(data.edit_url);
       if (canvaWindow) canvaWindow.location.href = data.edit_url;
+      toast.success('Your image is on a Canva canvas.');
+    } catch (error) {
+      canvaWindow?.close();
+      toast.error(error.response?.data?.detail || error.message || 'Canva could not prepare this image.');
+    } finally {
+      setCanvaBusy(false);
+    }
+  };
+
+  const makeLibraryImageEditable = async (image) => {
+    if (!canvaStatus.connected) {
+      try {
+        const response = await fetch(image.url);
+        const blob = await response.blob();
+        const file = new File([blob], 'morrow-library-image.png', { type: blob.type || 'image/png' });
+        const dataUrl = await fileToDataUrl(file);
+        sessionStorage.setItem(CANVA_PENDING_IMAGE, JSON.stringify({ dataUrl, name: file.name, type: file.type }));
+        const { data } = await api.get('/canva/connect', { params: { return_to: '/image-studio' } });
+        window.location.assign(data.auth_url);
+      } catch (error) {
+        toast.error(error.message || 'Could not prepare this image for Canva.');
+      }
+      return;
+    }
+    const canvaWindow = window.open('about:blank', '_blank');
+    if (canvaWindow) canvaWindow.opener = null;
+    setCanvaBusy(true);
+    try {
+      const response = await fetch(image.url);
+      if (!response.ok) throw new Error('Could not load this library image.');
+      const blob = await response.blob();
+      const file = new File([blob], 'morrow-library-image.png', { type: blob.type || 'image/png' });
+      const form = new FormData();
+      form.append('image', file, file.name);
+      const { data } = await api.post('/canva/make-editable', form, { timeout: 180000 });
+      if (canvaWindow) canvaWindow.location.href = data.edit_url;
+      else window.open(data.edit_url, '_blank', 'noopener,noreferrer');
       toast.success('Your image is on a Canva canvas.');
     } catch (error) {
       canvaWindow?.close();
@@ -610,234 +679,79 @@ export default function AIImageStudio({ user, onLogout }) {
   const pollinations = providers.pollinations || {};
   const gemini = providers.gemini || {};
   const selectedProviderConfigured = isProviderConfigured(providers[provider]);
+  const filteredLibraryImages = libraryImages.filter((image) => {
+    const matchesSearch = !librarySearch.trim() || (image.prompt || '').toLowerCase().includes(librarySearch.trim().toLowerCase());
+    const matchesModel = libraryModelFilter === 'all' || image.provider === libraryModelFilter;
+    const matchesAspect = libraryAspectFilter === 'all' || (image.aspect_ratio || '1:1') === libraryAspectFilter;
+    const cutoff = libraryDateFilter === 'all' ? 0 : Date.now() - Number(libraryDateFilter) * 86400000;
+    const matchesDate = !cutoff || !image.created_at || new Date(image.created_at).getTime() >= cutoff;
+    return matchesSearch && matchesModel && matchesAspect && matchesDate;
+  });
 
   return (
     <WorkspaceShell user={user} onLogout={onLogout} active="image-studio">
       <div className="m-page ais-page">
         <header className="ais-studio-banner">
-          <div className="ais-studio-banner__identity">
-            <span className="ais-studio-banner__icon"><Sparkles size={22} /></span>
-            <div>
-              <span className="ais-studio-banner__eyebrow">MORROW CREATIVE STUDIO</span>
-              <h1>AI Image Studio</h1>
-              <p>Make polished, on-brand visuals ready for your next post.</p>
+          <div className="ais-studio-banner__top">
+            <div className="ais-studio-banner__identity">
+              <span className="ais-studio-banner__icon"><Sparkles size={21} /></span>
+              <div><span className="ais-studio-banner__eyebrow">MORROW CREATIVE WORKSPACE</span><h1>AI Image Studio</h1><p>Create stunning on-brand visuals with AI.</p></div>
+            </div>
+            <div className="ais-studio-banner__actions">
+              <span className={`ais-kit-status ${brandKitApplied ? 'is-applied' : brandKitSaved ? 'is-saved' : 'is-unsaved'}`}><BadgeCheck size={15} />{brandKitApplied ? 'Brand Kit applied' : brandKitSaved ? 'Brand Kit active' : 'Set up Brand Kit'}</span>
+              {canvaStatus.connected ? <span className="ais-connected"><span /> Canva connected</span> : <div className="ais-canva-action"><Button variant="secondary" icon={ImagePlus} disabled={!canvaStatus.configured} onClick={connectCanva}>Connect Canva</Button>{!canvaStatus.configured && <small>Canva integration is not set up here yet.</small>}</div>}
             </div>
           </div>
-          <div className="ais-studio-banner__actions">
-            <span className={`ais-kit-status ${brandKitApplied ? 'is-applied' : brandKitSaved ? 'is-saved' : 'is-unsaved'}`}>
-              <BadgeCheck size={15} />
-              {brandKitApplied ? 'Brand Kit applied' : brandKitSaved ? 'Brand Kit saved' : 'Unsaved changes'}
-            </span>
-            {canvaStatus.connected ? (
-              <div className="ais-header-actions"><span className="ais-connected"><span /> Canva connected</span><Button variant="secondary" onClick={connectCanva}>Reconnect</Button></div>
-            ) : canvaStatus.configured ? (
-              <Button variant="secondary" icon={ImagePlus} onClick={connectCanva}>Connect Canva</Button>
-            ) : null}
-          </div>
+          <nav className="ais-tabs" aria-label="Image Studio sections">
+            <button type="button" className={studioTab === 'generate' ? 'is-active' : ''} aria-current={studioTab === 'generate' ? 'page' : undefined} onClick={() => setStudioTab('generate')}><Sparkles size={16} /> Generate Image</button>
+            <button type="button" className={studioTab === 'creations' ? 'is-active' : ''} aria-current={studioTab === 'creations' ? 'page' : undefined} onClick={() => setStudioTab('creations')}><FolderOpen size={16} /> My Creations <span>{libraryCount}</span></button>
+          </nav>
         </header>
 
-        {loading ? <div className="ais-loading" role="status"><LoaderCircle className="ais-spin" /> Loading your studio…</div> : (
+        {loading ? <div className="ais-loading" role="status"><LoaderCircle className="ais-spin" /> Loading your studio…</div> : studioTab === 'generate' ? (
           <div className="ais-layout">
-            <div className="ais-card-shell ais-brand-shell">
-            <section className="ais-panel ais-brand-panel">
-              <div className="ais-panel-heading">
-                <span className="ais-heading-icon ais-brand-icon"><Palette size={19} /></span>
-                <div><h2>Your brand kit</h2><p>Saved to your Morrow account</p></div>
-              </div>
-
-              <form onSubmit={saveBrandKit} className="ais-brand-form">
-                <label className="ais-field"><span>Brand name</span><input value={profile.brand_name} maxLength={120} onChange={(event) => updateProfile({ brand_name: event.target.value })} placeholder="e.g. Sunday Studio" /></label>
-                <div className="ais-field">
-                  <span>Brand colors</span>
-                  <div className="ais-colors">
-                    {colors.slice(0, 3).map((color, index) => (
-                      <label className="ais-color" key={index}>
-                        <span className="ais-color__meta">
-                          <input aria-label={`Choose brand color ${index + 1}`} type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#6D5DFC'} onChange={(event) => updateColor(index, event.target.value)} />
-                          <small>Color {index + 1}</small>
-                        </span>
-                        <input className="ais-color__hex" aria-label={`Brand color ${index + 1} hex`} value={color} maxLength={7} onChange={(event) => updateColor(index, event.target.value)} />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <label className="ais-field"><span>Brand voice</span><textarea rows="4" maxLength={600} value={profile.brand_voice} onChange={(event) => updateProfile({ brand_voice: event.target.value })} placeholder="Describe the feeling and style your brand should express in visuals…" /><small className="ais-char-count">{profile.brand_voice.length}/600</small></label>
-                <section className="ais-typography" aria-labelledby="ais-typography-title">
-                  <div className="ais-typography__heading">
-                    <span className="ais-typography__icon"><Type size={16} /></span>
-                    <div><h3 id="ais-typography-title">Typography &amp; Text in Visuals</h3><p>Choose if images should include branded words.</p></div>
-                  </div>
-                  <div className="ais-text-toggle" role="group" aria-label="Text overlay preference">
-                    <button type="button" className={!profile.include_text ? 'is-selected' : ''} aria-pressed={!profile.include_text} onClick={() => updateProfile({ include_text: false })}>No Text <small>Pure Visual</small></button>
-                    <button type="button" className={profile.include_text ? 'is-selected' : ''} aria-pressed={profile.include_text} onClick={() => updateProfile({ include_text: true })}>Include Text <small>Branded Typography</small></button>
-                  </div>
-                  <div className="ais-type-grid" role="group" aria-label="Typography style">
-                    {TYPOGRAPHY_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        className={`ais-type-option ${profile.typography_style === option.value ? 'is-selected' : ''}`}
-                        aria-pressed={profile.typography_style === option.value}
-                        onClick={() => updateProfile({ typography_style: option.value })}
-                      >
-                        <span className={option.className}>Aa</span>
-                        <strong>{option.label}</strong>
-                        <small>{option.detail}</small>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-                <div className="ais-field">
-                  <span>Logo</span>
-                  {profile.logo_url ? (
-                    <div className="ais-logo-preview"><img src={profile.logo_url} alt="Uploaded brand logo" /><Button size="sm" variant="secondary" icon={Trash2} onClick={removeLogo}>Remove</Button></div>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`ais-upload group ${logoDragging ? 'is-dragging' : ''}`}
-                      onClick={() => logoInput.current?.click()}
-                      onDragOver={(event) => { event.preventDefault(); setLogoDragging(true); }}
-                      onDragLeave={() => setLogoDragging(false)}
-                      onDrop={dropLogo}
-                      disabled={uploading}
-                    >
-                      <span className="ais-upload-icon">{uploading ? <LoaderCircle size={19} className="ais-spin" /> : <Upload size={19} />}</span>
-                      <strong>{uploading ? 'Uploading logo…' : 'Upload your logo'}</strong>
-                      <small>PNG, JPG or WebP · up to 5 MB</small>
-                    </button>
-                  )}
-                  <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadLogo} hidden />
-                </div>
-                <Button type="submit" variant="primary" icon={saving ? LoaderCircle : BadgeCheck} disabled={saving || uploading} className={`ais-save-button ${saving ? 'is-saving' : ''}`}>{saving ? 'Saving…' : 'Save brand kit'}</Button>
-              </form>
-            </section>
-            </div>
-
-            <div className="ais-workspace">
-              <div className="ais-card-shell ais-create-shell">
-              <form className="ais-panel ais-create-panel" onSubmit={generate}>
-                <div className="ais-panel-heading">
-                  <span className="ais-heading-icon ais-spark-icon"><Sparkles size={19} /></span>
-                  <div><h2>Make an image</h2><p>Tell Morrow what you want to create</p></div>
-                </div>
-                {brandKitSaved ? (
-                  <div className="ais-sync-banner">
-                    <div className="ais-sync-banner__details">
-                      <strong><BadgeCheck size={15} /> Brand Kit Synced</strong>
-                      <span className="ais-sync-banner__name">{profile.brand_name || 'Your brand'} · {profile.include_text ? `Include Text · ${TYPOGRAPHY_OPTIONS.find((item) => item.value === profile.typography_style)?.label || 'Modern Sans'}` : 'No Text'}</span>
-                      <span className="ais-sync-banner__colors" aria-label={`Brand colors ${colors.slice(0, 3).join(', ')}`}>
-                        {colors.slice(0, 3).map((color, index) => <i key={`${color}-${index}`} style={{ backgroundColor: color }} title={color} />)}
-                      </span>
-                    </div>
-                    <button type="button" className="ais-apply-toggle" role="switch" aria-checked={shouldApplyBrandKit} disabled={brandKitForced} title={brandKitForced ? 'Morrow Plus always uses your saved Brand Kit.' : undefined} onClick={() => setIncludeBrandKit((current) => !current)}>
-                      <span>{brandKitForced ? 'Included with Morrow Plus' : 'Apply Brand Kit to Generation'}</span><i aria-hidden="true" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="ais-sync-prompt"><BadgeCheck size={15} /> Save your Brand Kit to sync colors, typography, and smart ideas here.</div>
-                )}
-                <label className="ais-field"><span>Image idea</span><textarea rows="4" value={prompt} maxLength={3000} onChange={(event) => setPrompt(event.target.value)} placeholder="A launch post for our new matcha skincare line, with a calm morning routine…" /></label>
-                {brandKitSaved && (
-                  <div className="ais-suggestions" aria-live="polite">
-                    <div className="ais-suggestions__heading"><Sparkles size={14} /><span>Smart ideas for your brand</span></div>
-                    {suggestionLoading ? <span className="ais-suggestions__status"><LoaderCircle size={13} className="ais-spin" /> Finding on-brand ideas…</span> : null}
-                    {suggestions.length > 0 && <div className="ais-suggestion-list">{suggestions.map((idea, index) => <button key={`${idea}-${index}`} type="button" onClick={() => setPrompt(idea)}>{idea}</button>)}</div>}
-                    {suggestionError && <span className="ais-suggestions__error">{suggestionError}</span>}
-                  </div>
-                )}
-                <div className="ais-provider-label">Choose a creative style</div>
-                <div className="ais-provider-grid">
-                  {Object.entries(PROVIDER_LABELS).map(([key, item]) => {
-                    const state = providers[key] || {};
-                    return (
-                      <button key={key} type="button" className={`ais-provider ${provider === key ? 'is-selected' : ''}`} onClick={() => setProvider(key)} disabled={!isProviderConfigured(state)} aria-pressed={provider === key}>
-                        <span className="ais-provider-radio" />
-                        <span className="ais-provider-copy"><strong>{item.name}</strong><span>{item.detail}</span><small>{isProviderConfigured(state) ? item.description : state.reason || 'Not configured on this server.'}</small></span>
-                        <Sparkles className="ais-provider-spark" size={17} aria-hidden="true" />
-                      </button>
-                    );
-                  })}
-                </div>
-                {providerStatusError ? <p className="ais-provider-warning">{providerStatusError}</p> : providersLoaded && !isProviderConfigured(pollinations) && !isProviderConfigured(gemini) && <p className="ais-provider-warning">No image provider is configured. Check the backend image provider settings.</p>}
-                <Button type="submit" variant="primary" icon={generating ? LoaderCircle : Sparkles} disabled={generating || deletingAll || !prompt.trim() || !selectedProviderConfigured} className={`ais-generate-button ${generating ? 'is-generating' : ''}`}>
-                  {generating ? 'Creating your image…' : 'Generate image'}
-                </Button>
-              </form>
-              </div>
-
-              <section className={`ais-panel ais-result-panel ${outputUrl ? 'has-result' : ''}`} aria-live="polite">
-                {outputUrl ? (
-                  <>
-                    <div className="ais-result-head"><div><span className="ais-result-kicker">Your creation</span><h2>Ready to use</h2></div></div>
-                    <SocialPostPreview
-                      name={profile.brand_name || user?.profile?.business_name || user?.display_name || user?.username?.split('@')[0] || 'Your account'}
-                      avatar={profile.logo_url || user?.avatar_url}
-                      image={outputUrl}
-                      caption={postCaption}
-                      captionPlaceholder="Double-click to write a caption for this image…"
-                      editable
-                      onCaptionChange={setPostCaption}
-                    />
-                    <div className="ais-result-actions">
-                      <a className="m-btn m-btn--primary ais-save-image ais-action-pill" href={outputUrl} download="morrow-branded-image.png"><Download size={16} aria-hidden="true" /> Download</a>
-                      <Button variant="primary" icon={savedOutputId ? Check : savingImage ? LoaderCircle : FolderOpen} disabled={savingImage || deletingAll || Boolean(savedOutputId)} onClick={saveToLibrary} className={`ais-save-to-library ais-action-pill ${savedOutputId ? 'is-saved' : ''}`}>{savedOutputId ? 'Saved ✓' : savingImage ? 'Saving…' : 'Save to Library'}</Button>
-                      <button type="button" className="ais-use-image ais-action-pill" onClick={useCurrentImageInPost}>Use in Post <ArrowUpRight size={15} /></button>
-                      <Button variant="secondary" icon={Sparkles} disabled={generating || deletingAll || !prompt.trim() || !selectedProviderConfigured} onClick={() => generate()} className="ais-regenerate ais-action-pill">Regenerate</Button>
-                      {canvaStatus.configured && <Button variant="secondary" icon={canvaBusy ? LoaderCircle : ImagePlus} onClick={makeEditable} disabled={canvaBusy}>{canvaBusy ? 'Sending image to Canva…' : canvaStatus.connected ? 'Edit in Canva' : 'Connect Canva to edit'}</Button>}
-                      {editUrl && <a className="m-btn m-btn--primary" href={editUrl} target="_blank" rel="noreferrer">Open in Canva</a>}
-                    </div>
-                    {canvaStatus.configured && <p className="ais-canva-note">Opens a new Canva design with your image on the canvas. Edit it using Canva’s tools.</p>}
-                  </>
-                ) : (
-                  <div className="ais-empty">
-                    <div className="ais-empty-art"><div /><div /><ImagePlus size={32} /></div>
-                    <h2>Your image will appear here</h2>
-                    <p>{shouldApplyBrandKit ? 'Your saved logo, colors, and visual direction will guide the result.' : 'Your prompt will guide a standalone visual without Brand Kit styling.'}</p>
-                  </div>
-                )}
+            <div className="ais-controls">
+              <section className="ais-panel ais-brand-summary">
+                <div className="ais-brand-summary__identity">{profile.logo_url ? <span className="ais-brand-summary__mark ais-brand-summary__logo"><Palette size={18} /><img src={profile.logo_url} alt="" onError={(event) => { event.currentTarget.style.display = 'none'; }} /></span> : <span className="ais-brand-summary__mark"><Palette size={18} /></span>}<div><small>BRAND KIT</small><strong>{profile.brand_name || 'Your brand'}</strong><span>{brandKitSaved ? 'Active and ready' : 'Add your brand details'}</span></div></div>
+                <div className="ais-brand-summary__colors" aria-label="Brand colors">{colors.slice(0, 3).map((color, index) => <i key={`${color}-${index}`} style={{ backgroundColor: color }} title={color} />)}</div>
+                <Button variant="secondary" size="sm" icon={Palette} onClick={() => setBrandEditorOpen(true)}>{brandKitSaved ? 'Edit Brand Kit' : 'Set up Brand Kit'}</Button>
+                {brandKitSaved && <button type="button" className="ais-apply-toggle" role="switch" aria-checked={shouldApplyBrandKit} disabled={brandKitForced} onClick={() => setIncludeBrandKit((current) => !current)}><span>Apply Brand Kit</span><i aria-hidden="true" /></button>}
               </section>
+
+              <form className="ais-panel ais-create-panel" onSubmit={generate}>
+                <div className="ais-panel-heading"><span className="ais-heading-icon ais-spark-icon"><Sparkles size={18} /></span><div><h2>Describe your idea</h2><p>Start with the visual you have in mind.</p></div></div>
+                <label className="ais-field"><span>Your image prompt</span><textarea rows="5" value={prompt} maxLength={600} onChange={(event) => setPrompt(event.target.value)} placeholder="Describe the visual you want to create…" /><small className="ais-char-count">{prompt.length}/600</small></label>
+                <div className="ais-suggestions"><div className="ais-suggestions__heading"><Sparkles size={14} /><span>Start with an idea</span></div><div className="ais-suggestion-list">{['Instagram Campaign', 'Product Launch', 'Event Poster', 'Product Advertisement'].map((idea) => <button key={idea} type="button" onClick={() => setPrompt(`${idea}: `)}>{idea}</button>)}</div>{brandKitSaved && suggestionLoading && <span className="ais-suggestions__status"><LoaderCircle size={13} className="ais-spin" /> Finding ideas for {profile.brand_name || 'your brand'}…</span>}{suggestions.length > 0 && <div className="ais-suggestion-list ais-suggestion-list--smart">{suggestions.map((idea, index) => <button key={`${idea}-${index}`} type="button" onClick={() => setPrompt(idea)}>{idea}</button>)}</div>}{suggestionError && <span className="ais-suggestions__error">{suggestionError}</span>}</div>
+
+              <fieldset className="ais-setting-group"><legend>AI model</legend><div className="ais-provider-grid">{Object.entries(PROVIDER_LABELS).map(([key, item]) => { const state = providers[key] || {}; return <button key={key} type="button" className={`ais-provider ${provider === key ? 'is-selected' : ''}`} onClick={() => setProvider(key)} disabled={!isProviderConfigured(state)} aria-pressed={provider === key}><span className="ais-provider-radio" /><span className="ais-provider-copy"><strong>{item.name}</strong><span>{item.detail}</span><small>{isProviderConfigured(state) ? item.description : state.reason || 'Unavailable in this workspace. Ask your admin to enable it.'}</small></span><Sparkles className="ais-provider-spark" size={16} aria-hidden="true" /></button>; })}</div></fieldset>
+              {providerStatusError ? <p className="ais-provider-warning">{providerStatusError}</p> : providersLoaded && !isProviderConfigured(pollinations) && !isProviderConfigured(gemini) && <p className="ais-provider-warning">Image creation isn’t enabled for this workspace yet. Ask your workspace admin to set it up.</p>}
+
+                <div className="ais-settings-grid"><fieldset className="ais-setting-group"><legend>Aspect ratio</legend><div className="ais-ratio-options">{['1:1', '4:5', '16:9', '9:16'].map((ratio) => <button key={ratio} type="button" className={aspectRatio === ratio ? 'is-selected' : ''} aria-pressed={aspectRatio === ratio} onClick={() => setAspectRatio(ratio)}><i className={`ais-ratio-icon ais-ratio-icon--${ratio.replace(':', '-')}`} />{ratio}</button>)}</div></fieldset><label className="ais-field ais-style-field"><span>Visual style</span><select value={visualStyle} onChange={(event) => setVisualStyle(event.target.value)}>{['Modern', 'Editorial', 'Minimal', 'Photographic', '3D', 'Illustrated'].map((style) => <option key={style}>{style}</option>)}</select></label></div>
+
+                <button type="button" className="ais-advanced-trigger" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((current) => !current)}><SlidersHorizontal size={15} /> Advanced settings <ChevronDown size={15} className={advancedOpen ? 'is-open' : ''} /></button>
+                {advancedOpen && <div className="ais-advanced-panel"><div className="ais-advanced-row"><span>Typography &amp; text</span><div className="ais-segmented"><button type="button" className={!profile.include_text ? 'is-selected' : ''} onClick={() => updateProfile({ include_text: false })}>No text</button><button type="button" className={profile.include_text ? 'is-selected' : ''} onClick={() => updateProfile({ include_text: true })}>Include text</button></div></div>{profile.include_text && <><label className="ais-field"><span>Typography style</span><select value={profile.typography_style} onChange={(event) => updateProfile({ typography_style: event.target.value })}>{TYPOGRAPHY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><label className="ais-field"><span>Font family</span><select value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}>{["Inter", "DM Sans", "Poppins", "Montserrat", "Playfair Display"].map((font) => <option key={font}>{font}</option>)}</select></label></>}{shouldApplyBrandKit && profile.logo_url && <label className="ais-field"><span>Logo placement</span><select value={logoPlacement} onChange={(event) => setLogoPlacement(event.target.value)}><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></label>}</div>}
+
+                <Button type="submit" variant="primary" icon={generating ? LoaderCircle : Sparkles} disabled={generating || deletingAll || !prompt.trim() || !selectedProviderConfigured} className={`ais-generate-button ${generating ? 'is-generating' : ''}`}>{generating ? 'Creating your image…' : 'Generate image'}</Button>
+                <p className="ais-privacy-note">Your prompt and brand settings guide the image. You can save results to My Creations.</p>
+              </form>
             </div>
+
+            <section className={`ais-panel ais-result-panel ${outputUrl ? 'has-result' : ''} ${generating ? 'is-loading' : ''}`} aria-live="polite">
+              {generating ? <div className="ais-generation-state"><span className="ais-generation-orbit"><Sparkles size={23} /></span><h2>Creating your image</h2><p>Morrow is bringing your idea to life…</p><span className="ais-progress-track"><i /></span></div> : outputUrl ? <><div className="ais-result-head"><div><span className="ais-result-kicker">YOUR CREATION</span><h2>Ready to continue</h2></div><span className="ais-result-meta">{CREATIVE_ENGINE_NAMES[outputMeta?.provider || provider]} · {outputMeta?.aspectRatio || aspectRatio}</span></div><img className="ais-result-image" src={outputUrl} alt={outputMeta?.prompt || 'Generated image'} /><div className="ais-result-actions"><Button variant="primary" icon={savingImage ? LoaderCircle : savedOutputId ? Check : FolderOpen} disabled={savingImage || deletingAll || Boolean(savedOutputId)} onClick={saveToLibrary}>{savedOutputId ? 'Saved to Library' : savingImage ? 'Saving…' : 'Save to Library'}</Button><a className="ais-download-button" href={outputUrl} download="morrow-image.png"><Download size={16} /> Download</a><Button variant="secondary" icon={ArrowUpRight} onClick={useCurrentImageInPost}>Use in post</Button><Button variant="secondary" icon={Sparkles} disabled={generating || deletingAll || !prompt.trim() || !selectedProviderConfigured} onClick={() => generate()}>Create variation</Button>{canvaStatus.configured && <Button variant={canvaStatus.connected ? 'primary' : 'secondary'} icon={canvaBusy ? LoaderCircle : ImagePlus} onClick={makeEditable} disabled={canvaBusy}>{canvaBusy ? 'Opening Canva…' : canvaStatus.connected ? 'Edit in Canva' : 'Connect Canva'}</Button>}</div>{editUrl && <a className="ais-canva-note" href={editUrl} target="_blank" rel="noreferrer">Open your Canva design <ArrowUpRight size={14} /></a>}</> : <div className="ais-empty"><div className="ais-empty-art"><ImagePlus size={25} /></div><span className="ais-result-kicker">YOUR CREATIVE SPACE</span><h2>Your image will appear here</h2><p>Write a prompt and choose a style to see your next visual take shape.</p><div className="ais-empty-meta"><span>{aspectRatio} ratio</span><span>{visualStyle} style</span><span>{provider === 'gemini' ? 'Morrow Plus' : 'Morrow Spark'}</span></div></div>}
+            </section>
           </div>
+        ) : (
+          <section className="ais-panel ais-library-panel" aria-labelledby="ais-library-title">
+            <div className="ais-library-heading"><div><span className="ais-result-kicker">YOUR WORKSPACE</span><h2 id="ais-library-title">My Creations</h2><p>Generated images saved to your library.</p></div><div className="ais-library-heading__actions"><span className="ais-library-count">{libraryCount} saved</span>{libraryCount > 0 && (deleteAllConfirm ? <div className="ais-delete-all-confirm" role="group" aria-label="Confirm deleting all images"><strong>Delete all saved images?</strong><button type="button" onClick={deleteAllImages} disabled={deletingAll}>{deletingAll ? 'Deleting…' : 'Confirm'}</button><button type="button" onClick={() => setDeleteAllConfirm(false)} disabled={deletingAll}>Cancel</button></div> : <button type="button" className="ais-delete-all" onClick={() => setDeleteAllConfirm(true)}>Delete all</button>)}</div></div>
+            {libraryWarning && <div className="ais-library-warning" role="status"><span>{libraryWarning}</span><button type="button" onClick={refreshLibrary} disabled={libraryLoading}>{libraryLoading ? 'Refreshing…' : 'Refresh library'}</button></div>}
+            <div className="ais-library-toolbar"><label className="ais-library-search"><Search size={16} /><input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Search your images" /></label><label><span>Date</span><select value={libraryDateFilter} onChange={(event) => setLibraryDateFilter(event.target.value)}><option value="all">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label><label><span>Model</span><select value={libraryModelFilter} onChange={(event) => setLibraryModelFilter(event.target.value)}><option value="all">All models</option><option value="pollinations">Morrow Spark</option><option value="gemini">Morrow Plus</option></select></label><label><span>Ratio</span><select value={libraryAspectFilter} onChange={(event) => setLibraryAspectFilter(event.target.value)}><option value="all">All ratios</option>{['1:1', '4:5', '16:9', '9:16'].map((ratio) => <option key={ratio}>{ratio}</option>)}</select></label></div>
+            {libraryLoading ? <div className="ais-library-empty"><LoaderCircle size={18} className="ais-spin" /> Loading saved images…</div> : filteredLibraryImages.length ? <div className="ais-library-grid">{filteredLibraryImages.map((image) => <article className="ais-library-card" key={image.id}><button type="button" className="ais-library-preview" onClick={() => setSelectedImage(image)} aria-label={`View ${image.prompt || 'saved image'} details`}><img src={image.url} alt={image.prompt || 'Generated image'} loading="lazy" /><span className="ais-library-use-overlay"><Eye size={15} /> View details</span></button><div className="ais-library-card__info"><strong>{image.prompt?.split('\n')[0] || 'Generated image'}</strong><span>{CREATIVE_ENGINE_NAMES[image.provider] || 'Morrow Image'} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</span></div><div className="ais-library-card__actions"><button type="button" onClick={() => setSelectedImage(image)} aria-label="View details"><Eye size={15} /></button><a href={image.url} download aria-label="Download image"><Download size={15} /></a><button type="button" onClick={() => deleteLibraryImage(image)} aria-label="Delete image"><Trash2 size={15} /></button></div></article>)}</div> : <div className="ais-library-empty"><span className="ais-empty-gallery-icon"><FolderOpen size={20} /></span><div><strong>{libraryImages.length ? 'No images match these filters' : 'Your creative library is ready'}</strong><p>{libraryImages.length ? 'Try adjusting your search or filters.' : 'Images you generate and save will appear here.'}</p>{!libraryImages.length && <button type="button" onClick={() => setStudioTab('generate')}><Sparkles size={15} /> Generate your first image</button>}</div></div>}
+          </section>
         )}
 
-        <section className="ais-panel ais-library-panel" aria-labelledby="ais-library-title">
-          <div className="ais-library-heading">
-            <div className="ais-panel-heading">
-              <span className="ais-heading-icon ais-library-icon"><FolderOpen size={19} /></span>
-              <div><h2 id="ais-library-title">Image Library</h2><p>Your generated images, saved to this Morrow account</p></div>
-            </div>
-            <span className="ais-library-count">{libraryCount} saved</span>
-            {libraryCount > 0 && (deleteAllConfirm ? (
-              <div className="ais-delete-all-confirm" role="group" aria-label="Confirm deleting all images">
-                <strong>Confirm Delete All?</strong>
-                <button type="button" onClick={deleteAllImages} disabled={deletingAll}>{deletingAll ? 'Deleting…' : 'Confirm'}</button>
-                <button type="button" onClick={() => setDeleteAllConfirm(false)} disabled={deletingAll}>Cancel</button>
-              </div>
-            ) : <button type="button" className="ais-delete-all" onClick={() => setDeleteAllConfirm(true)}>Delete All</button>)}
-            <button type="button" className="ais-library-use" onClick={() => navigate('/create')}>Use an image in a post <ArrowUpRight size={16} /></button>
-          </div>
-          {libraryLoading ? <div className="ais-library-loading"><LoaderCircle size={17} className="ais-spin" /> Loading saved images…</div> : libraryImages.length ? (
-            <div className="ais-library-grid">
-              {libraryImages.map((image) => (
-                <article className="ais-library-card" key={image.id}>
-                  <button type="button" className="ais-library-preview" onClick={() => useImageInPost(image)} aria-label={`Use ${image.prompt || 'saved image'} in a post`}>
-                    <img src={image.url} alt={image.prompt || 'Generated image'} loading="lazy" />
-                    <span className="ais-library-use-overlay">Use in Post <ArrowUpRight size={14} /></span>
-                  </button>
-                  <a className="ais-library-inspect" href={image.url} target="_blank" rel="noreferrer" aria-label="Preview image full size"><Eye size={15} /></a>
-                  <div className="ais-library-card__info"><strong>{image.prompt || 'Generated image'}</strong><span>{CREATIVE_ENGINE_NAMES[image.provider] || 'Morrow Image'} · {image.created_at ? new Date(image.created_at).toLocaleDateString() : 'Saved'}</span></div>
-                  <a className="ais-library-download" href={image.url} download aria-label="Download image"><Download size={15} /></a>
-                  <button type="button" className="ais-library-delete" aria-label="Delete image" onClick={() => deleteLibraryImage(image)}><Trash2 size={16} /></button>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="ais-library-empty">
-              <span className="ais-empty-gallery-icon"><FolderOpen size={20} /></span>
-              <div><strong>No saved images yet</strong><p>Save a generated image to keep it here and use it in Create Post.</p></div>
-            </div>
-          )}
-        </section>
+        {brandEditorOpen && createPortal(<div className="ais-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBrandEditorOpen(false); }}><section className="ais-modal" role="dialog" aria-modal="true" aria-labelledby="ais-brand-modal-title"><header><div><span className="ais-result-kicker">BRAND SETTINGS</span><h2 id="ais-brand-modal-title">Edit Brand Kit</h2><p>Keep generated visuals consistent with your identity.</p></div><button type="button" className="ais-modal-close" onClick={() => setBrandEditorOpen(false)} aria-label="Close Brand Kit editor"><X size={19} /></button></header><form onSubmit={async (event) => { await saveBrandKit(event); }} className="ais-brand-form"><label className="ais-field"><span>Brand name</span><input value={profile.brand_name} maxLength={120} onChange={(event) => updateProfile({ brand_name: event.target.value })} placeholder="e.g. Sunday Studio" /></label><div className="ais-field"><span>Brand colors</span><div className="ais-colors">{colors.map((color, index) => <div className="ais-color" key={index}><input aria-label={'Choose brand color ' + (index + 1)} type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#6D5DFC'} onChange={(event) => updateColor(index, event.target.value)} /><input className="ais-color__hex" aria-label={'Brand color ' + (index + 1) + ' hex'} value={color} maxLength={7} onChange={(event) => updateColor(index, event.target.value)} /><button type="button" className="ais-color__remove" aria-label={'Remove brand color ' + (index + 1)} title={colors.length === 1 ? 'Keep at least one brand color' : 'Remove this color'} disabled={colors.length <= 1} onClick={() => removeBrandColor(index)}><Trash2 size={14} /></button></div>)}{colors.length < 3 && <button type="button" className="ais-add-color" onClick={addBrandColor}><Plus size={14} /> Add color</button>}</div></div><label className="ais-field"><span>Brand voice</span><textarea rows="3" maxLength={600} value={profile.brand_voice} onChange={(event) => updateProfile({ brand_voice: event.target.value })} placeholder="Describe the mood, tone, and visual personality of your brand…" /><small className="ais-char-count">{profile.brand_voice.length}/600</small></label><div className="ais-field"><span>Logo</span>{profile.logo_url ? <div className="ais-logo-preview"><img src={profile.logo_url} alt="Uploaded brand logo" /><Button type="button" size="sm" variant="secondary" icon={Trash2} onClick={removeLogo}>Remove</Button></div> : <button type="button" className={`ais-upload ${logoDragging ? 'is-dragging' : ''}`} onClick={() => logoInput.current?.click()} onDragOver={(event) => { event.preventDefault(); setLogoDragging(true); }} onDragLeave={() => setLogoDragging(false)} onDrop={dropLogo} disabled={uploading}><span className="ais-upload-icon">{uploading ? <LoaderCircle size={19} className="ais-spin" /> : <Upload size={19} />}</span><strong>{uploading ? 'Uploading logo…' : 'Upload your logo'}</strong><small>PNG, JPG or WebP · up to 5 MB</small></button>}<input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadLogo} hidden /></div><div className="ais-modal-actions"><Button type="button" variant="secondary" onClick={() => setBrandEditorOpen(false)}>Cancel</Button><Button type="submit" variant="primary" icon={saving ? LoaderCircle : BadgeCheck} disabled={saving || uploading} className={`ais-save-button ${saving ? 'is-saving' : ''}`}>{saving ? 'Saving…' : 'Save Brand Kit'}</Button></div></form></section></div>, document.body)}
+
+        {selectedImage && createPortal(<div className="ais-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedImage(null); }}><section className="ais-image-modal" role="dialog" aria-modal="true" aria-labelledby="ais-image-modal-title"><button type="button" className="ais-modal-close" onClick={() => setSelectedImage(null)} aria-label="Close image details"><X size={19} /></button><img src={selectedImage.url} alt={selectedImage.prompt || 'Generated image'} /><div className="ais-image-modal__details"><span className="ais-result-kicker">SAVED CREATION</span><h2 id="ais-image-modal-title">{selectedImage.prompt?.split('\n')[0] || 'Generated image'}</h2><p>{CREATIVE_ENGINE_NAMES[selectedImage.provider] || 'Morrow Image'} · {selectedImage.aspect_ratio || '1:1'} · {selectedImage.visual_style || 'Modern'} · {selectedImage.created_at ? new Date(selectedImage.created_at).toLocaleDateString() : 'Saved'}</p><div className="ais-result-actions"><a className="ais-download-button" href={selectedImage.url} download><Download size={16} /> Download</a>{canvaStatus.configured && <Button variant={canvaStatus.connected ? 'primary' : 'secondary'} icon={canvaBusy ? LoaderCircle : ImagePlus} disabled={canvaBusy} onClick={() => makeLibraryImageEditable(selectedImage)}>{canvaBusy ? 'Opening Canva…' : 'Edit in Canva'}</Button>}<Button variant="secondary" icon={ArrowUpRight} onClick={() => { setPrompt(selectedImage.prompt?.split('\n\nVisual direction:')[0] || selectedImage.prompt || ''); setAspectRatio(selectedImage.aspect_ratio || '1:1'); setVisualStyle(selectedImage.visual_style || 'Modern'); setSelectedImage(null); setStudioTab('generate'); }}>Create variation</Button><Button variant="secondary" onClick={() => { const image = selectedImage; setSelectedImage(null); deleteLibraryImage(image); }}>Delete</Button><Button variant="secondary" onClick={() => { setSelectedImage(null); useImageInPost(selectedImage); }}>Use in post</Button></div></div></section></div>, document.body)}
       </div>
     </WorkspaceShell>
   );

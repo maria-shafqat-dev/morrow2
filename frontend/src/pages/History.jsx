@@ -210,7 +210,7 @@ export default function History({ user, onLogout }) {
       <div className="m-page history-page">
 
         {/* ── Page header ── */}
-        <div className="hst-page-header">
+        <div className="hst-page-header m-page-banner">
           <div>
             <h2 className="hst-page-title">{t('history.title')}</h2>
             <p className="hst-page-sub">{t('history.subtitle')}</p>

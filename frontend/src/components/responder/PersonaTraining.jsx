@@ -241,20 +241,8 @@ function ReplyModeSection({ modes, fallbackReady, onWorkspaceChange, onChannelCh
   };
 
   return (
-    <Section title="Reply mode" hint="How replies go out. Changes here apply immediately; they are not part of “Save rules”.">
-      <div className="ar-label">Workspace default <small>Used by every channel below that has no setting of its own. Also switchable at the top of the page.</small>
-        <div className="ar-mode-switch compact" role="radiogroup" aria-label="Workspace default">
-          {['instant', 'review'].map((m) => (
-            <button type="button" key={m} role="radio" aria-checked={ws.mode === m} className={ws.mode === m ? 'active' : ''} disabled={!!busy}
-              onClick={() => ws.mode !== m && run(`mode-${m}`, () => onWorkspaceChange({ mode: m }))}>
-              <strong>{busy === `mode-${m}` ? <Loader2 size={13} className="ar-spin" /> : m === 'instant' ? <Zap size={13} /> : <ShieldCheck size={13} />} {MODE_META[m].label}</strong>
-              <small>{MODE_META[m].desc}</small>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="ar-label">Per channel <small>Give a channel its own mode, e.g. one account on Instant and another on Review. A rule set to “Always review” wins over both.</small>
+    <Section title="Channel & fallback behavior" hint="Set optional channel overrides and decide what happens when no rule matches.">
+      <div className="ar-label">Channel overrides <small>Channels follow the workspace mode above unless you choose a different mode here. “Always review” rules still take priority.</small>
         {channels.length === 0 ? <p className="ar-empty-line">No channels connected yet. Connect one on the Channels page.</p> : (
           <ul className="ar-channel-modes">
             {channels.map((c) => (
@@ -606,10 +594,10 @@ export default function PersonaTraining({ onSimulated, modes = null, onWorkspace
   return (
     <div className="ar-training">
       <div className="ar-training-main">
-        <Section title="Settings" hint="Turn the auto-responder on and choose what it handles. Whether replies post instantly or wait for you is set under Reply mode.">
+        <Section title="Responder settings" hint="Turn replies on and choose which messages and channels to handle.">
           <div className={`ar-master ${auto.enabled ? 'on' : ''}`}>
-            <div><strong>{auto.enabled ? 'Auto-responder is ON' : 'Auto-responder is OFF'}</strong><small>{auto.enabled ? 'New comments and DMs are handled with your rules and reply mode.' : 'Incoming messages are logged but nothing is replied or queued.'}</small></div>
-            <button type="button" role="switch" aria-checked={auto.enabled} className="m-switch m-switch--lg" onClick={() => setAuto('enabled', !auto.enabled)} />
+          <div><strong>Auto-responder</strong><small>Main switch for handling incoming comments and messages with your rules.</small></div>
+            <button type="button" role="switch" aria-label="Auto-responder" aria-checked={auto.enabled} className="m-switch m-switch--lg" onClick={() => setAuto('enabled', !auto.enabled)} />
           </div>
           <div className="ar-grid-2">
             <Toggle label="Reply to comments" checked={auto.reply_to_comments} onChange={(v) => setAuto('reply_to_comments', v)} />

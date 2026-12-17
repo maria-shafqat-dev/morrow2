@@ -35,6 +35,46 @@ const toLocalInput = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
+const FIXED_CALENDAR_EVENTS = [
+  { month: 1, day: 1, name: "New Year's Day", kind: 'international' },
+  { month: 2, day: 5, name: 'Kashmir Solidarity Day', kind: 'pakistan' },
+  { month: 3, day: 8, name: "International Women's Day", kind: 'international' },
+  { month: 3, day: 23, name: 'Pakistan Day', kind: 'pakistan' },
+  { month: 4, day: 22, name: 'Earth Day', kind: 'international' },
+  { month: 5, day: 1, name: 'Labour Day', kind: 'pakistan' },
+  { month: 6, day: 5, name: 'World Environment Day', kind: 'international' },
+  { month: 8, day: 14, name: 'Independence Day', kind: 'pakistan' },
+  { month: 9, day: 8, name: 'International Literacy Day', kind: 'international' },
+  { month: 10, day: 31, name: 'Halloween', kind: 'international' },
+  { month: 11, day: 9, name: 'Iqbal Day', kind: 'pakistan' },
+  { month: 12, day: 10, name: 'Human Rights Day', kind: 'international' },
+  { month: 12, day: 25, name: 'Quaid-e-Azam Day', kind: 'pakistan' },
+  { month: 12, day: 25, name: 'Christmas', kind: 'international' },
+];
+
+const islamicCalendarFormatter = (() => {
+  try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }); }
+  catch { return null; }
+})();
+
+function getCalendarEvents(date) {
+  const events = FIXED_CALENDAR_EVENTS.filter((event) => event.month === date.getMonth() + 1 && event.day === date.getDate());
+  if (!islamicCalendarFormatter) return events;
+  try {
+    const noon = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    const parts = islamicCalendarFormatter.formatToParts(noon);
+    const day = Number(parts.find((part) => part.type === 'day')?.value);
+    const month = (parts.find((part) => part.type === 'month')?.value || '').normalize('NFKD').replace(/[^\p{L}]/gu, '').toLowerCase();
+    if (day === 1 && month.includes('ramadan')) events.push({ name: 'Ramadan begins (approx.)', kind: 'islamic', approximate: true });
+    if (day === 1 && month.includes('shawwal')) events.push({ name: 'Eid al-Fitr (approx.)', kind: 'islamic', approximate: true });
+    if (day === 10 && month.includes('hijjah')) events.push({ name: 'Eid al-Adha (approx.)', kind: 'islamic', approximate: true });
+    if (day === 1 && month.includes('muharram')) events.push({ name: 'Islamic New Year (approx.)', kind: 'islamic', approximate: true });
+    if (day === 10 && month.includes('muharram')) events.push({ name: 'Day of Ashura (approx.)', kind: 'islamic', approximate: true });
+    if (day === 12 && month.includes('rabii')) events.push({ name: 'Mawlid (approx.)', kind: 'islamic', approximate: true });
+  } catch { /* Keep fixed-date events available if the browser lacks lunar-calendar data. */ }
+  return events;
+}
+
 function Calendar({ user, onLogout }) {
   const { t, language } = useLanguage();
   const [posts, setPosts] = useState([]);
@@ -167,6 +207,7 @@ function Calendar({ user, onLogout }) {
     return Array.from({ length: 42 }, (_, i) =>
       new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
   }, [refDate]);
+  const eventsByDay = useMemo(() => Object.fromEntries(monthCells.map((date) => [dayKey(date), getCalendarEvents(date)])), [monthCells]);
   const monthLabel = refDate.toLocaleDateString(language, { month: 'long', year: 'numeric' });
 
   // ---- Week grid ----
@@ -341,18 +382,23 @@ function Calendar({ user, onLogout }) {
       <WorkspaceShell user={user} onLogout={onLogout} active="calendar">
       <div className="m-page calendar-page">
         <header className="cal-header">
-          <div className="cal-title">
-            <h1>Planner</h1>
-            <p>See what is scheduled and choose a time for your next post.</p>
+          <div className="cal-header__top">
+            <div className="cal-title">
+              <span className="cal-header__eyebrow">MORROW CONTENT WORKSPACE</span>
+              <h1>Planner</h1>
+              <p>See what is scheduled and choose a time for your next post.</p>
+            </div>
           </div>
-          <Link className="cal-btn cal-schedule-link morrow-yellow-action" to="/scheduler"><CalendarPlus size={17} aria-hidden="true" /> Schedule a post</Link>
+          <div className="cal-header__bottom">
+            <div className="cal-subtabs" role="group" aria-label="Planner sections">
+              <button type="button" aria-pressed={pageTab === 'calendar'} className={`cal-subtab ${pageTab === 'calendar' ? 'active' : ''}`} onClick={() => setPageTab('calendar')}><CalendarDays size={16} aria-hidden="true" /> {t('calendar.tabCalendar')}</button>
+              <button type="button" aria-pressed={pageTab === 'notes'} className={`cal-subtab ${pageTab === 'notes' ? 'active' : ''}`} onClick={() => setPageTab('notes')}><StickyNote size={16} aria-hidden="true" /> {t('calendar.tabNotes')}{notes.length > 0 && <span className="cal-subtab__count">{notes.length}</span>}</button>
+            </div>
+            <Link className="cal-btn cal-schedule-link morrow-yellow-action" to="/scheduler"><CalendarPlus size={17} aria-hidden="true" /> Schedule a post</Link>
+          </div>
         </header>
 
         <div className="cal-toolbar">
-          <div className="cal-subtabs" role="group" aria-label="Planner sections">
-            <button type="button" aria-pressed={pageTab === 'calendar'} className={`cal-subtab ${pageTab === 'calendar' ? 'active' : ''}`} onClick={() => setPageTab('calendar')}><CalendarDays size={16} aria-hidden="true" /> {t('calendar.tabCalendar')}</button>
-            <button type="button" aria-pressed={pageTab === 'notes'} className={`cal-subtab ${pageTab === 'notes' ? 'active' : ''}`} onClick={() => setPageTab('notes')}><StickyNote size={16} aria-hidden="true" /> {t('calendar.tabNotes')}{notes.length > 0 && <span className="cal-subtab__count">{notes.length}</span>}</button>
-          </div>
           {pageTab === 'calendar' && (
             <div className="cal-controls">
               <div className="cal-toggle" role="group" aria-label="Calendar view">
@@ -371,19 +417,6 @@ function Calendar({ user, onLogout }) {
 
         {pageTab === 'calendar' ? (
           <>
-            <ul className="cal-legend" aria-label="Calendar legend">
-              <li><i className="cal-legend__dot cal-legend__dot--scheduled" aria-hidden="true" />{t('calendar.legendScheduled')}</li>
-              <li><i className="cal-legend__dot cal-legend__dot--published" aria-hidden="true" />{t('calendar.legendPublished')}</li>
-              <li><i className="cal-legend__dot cal-legend__dot--note" aria-hidden="true" />{t('calendar.legendNote')}</li>
-            </ul>
-            {!loading && !posts.length && !notes.length && (
-              <div className="cal-empty-hint">
-                <span className="cal-empty-hint__icon"><CalendarDays size={20} aria-hidden="true" /></span>
-                <div><strong>Your planner is clear</strong><p>Schedule your first post or select a date to add a reminder.</p></div>
-                <Link to="/scheduler">Schedule a post <ChevronRight size={16} aria-hidden="true" /></Link>
-              </div>
-            )}
-
             {loading ? (
               <div className="cal-loading" aria-live="polite"><span className="spinner-sm" /> {t('common.loading')}</div>
             ) : (
@@ -399,14 +432,17 @@ function Calendar({ user, onLogout }) {
                     const k = dayKey(d);
                     const dayPosts = postsByDay[k] || [];
                     const dayNotes = notesByDay[k] || [];
+                    const dayEvents = eventsByDay[k] || [];
                     const isOther = d.getMonth() !== refDate.getMonth();
                     const isToday = dayKey(d) === dayKey(new Date());
+                    const eventNames = dayEvents.map((event) => event.name).join(', ');
                     return (
                       <div
                         key={d.toISOString()}
-                        className={`month-cell ${isOther ? 'other' : ''} ${isToday ? 'today' : ''}`}
+                        className={`month-cell ${dayEvents.length ? 'has-calendar-event' : ''} ${isOther ? 'other' : ''} ${isToday ? 'today' : ''}`}
                         role="button" tabIndex={0}
-                        aria-label={`${dayLabel(d)}${isToday ? ' (today)' : ''}, ${dayPosts.length} posts, ${dayNotes.length} reminders. Select to add a reminder.`}
+                        aria-label={`${dayLabel(d)}${isToday ? ' (today)' : ''}${eventNames ? `. Events: ${eventNames}` : ''}, ${dayPosts.length} posts, ${dayNotes.length} reminders. Select to add a reminder.`}
+                        title={eventNames ? `${dayLabel(d)} — ${eventNames}${dayEvents.some((event) => event.approximate) ? '. Islamic dates are approximate and may vary by local moon sighting.' : ''}` : undefined}
                         onClick={() => openDay(d)}
                         onKeyDown={(event) => openDayFromKeyboard(event, d)}
                       >
@@ -430,9 +466,11 @@ function Calendar({ user, onLogout }) {
                   const k = dayKey(d);
                   const dayPosts = postsByDay[k] || [];
                   const dayNotes = notesByDay[k] || [];
+                  const dayEvents = eventsByDay[k] || [];
                   const isToday = dayKey(d) === dayKey(new Date());
+                  const eventNames = dayEvents.map((event) => event.name).join(', ');
                   return (
-                    <div key={d.toISOString()} className={`week-cal-col ${isToday ? 'today' : ''}`} role="button" tabIndex={0} aria-label={`${dayLabel(d)}${isToday ? ' (today)' : ''}, ${dayPosts.length} posts, ${dayNotes.length} reminders. Select to add a reminder.`} onClick={() => openDay(d)} onKeyDown={(event) => openDayFromKeyboard(event, d)}>
+                    <div key={d.toISOString()} className={`week-cal-col ${dayEvents.length ? 'has-calendar-event' : ''} ${isToday ? 'today' : ''}`} role="button" tabIndex={0} aria-label={`${dayLabel(d)}${isToday ? ' (today)' : ''}${eventNames ? `. Events: ${eventNames}` : ''}, ${dayPosts.length} posts, ${dayNotes.length} reminders. Select to add a reminder.`} title={eventNames ? `${dayLabel(d)} — ${eventNames}${dayEvents.some((event) => event.approximate) ? '. Islamic dates are approximate and may vary by local moon sighting.' : ''}` : undefined} onClick={() => openDay(d)} onKeyDown={(event) => openDayFromKeyboard(event, d)}>
                       <div className="wc-head">
                         <span className="wc-name">{t('calendar.' + WEEKDAYS[(d.getDay() + 6) % 7])}</span>
                         <span className="wc-date">{d.getDate()}</span>
@@ -468,6 +506,7 @@ function Calendar({ user, onLogout }) {
                 <p className="qm-eyebrow">{dayKey(selDate) === dayKey(new Date()) ? 'Today' : 'Plan this day'}</p>
                 <h2 id="qm-date-title">{selDate.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h2>
                 <p id="qm-date-sub" className="qm-sub">Add a private note, or queue several posts at once.</p>
+                {getCalendarEvents(selDate).length > 0 && <div className="cal-event-details" aria-label="Events on this date"><strong>On this day</strong>{getCalendarEvents(selDate).map((event) => <span key={event.name}>{event.name}{event.approximate ? ' · date may vary by moon sighting' : ''}</span>)}</div>}
               </div>
               <button type="button" className="qm-close" aria-label="Close dialog" onClick={() => setModal(false)}><X size={18} aria-hidden="true" /></button>
             </div>

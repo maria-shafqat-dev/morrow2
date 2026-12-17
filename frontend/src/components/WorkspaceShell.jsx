@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard, Megaphone,
-  LogOut, LucideProvider, Menu, Plus, Settings, UserRound, Users, X,
+  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound, X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Badge, Button, IconButton } from './ui';
 import { BRAND_NAME } from './ui/Logo';
-import LanguageSelector from './LanguageSelector';
 import NotificationBell from './NotificationBell';
 import './WorkspaceShell.css';
 
@@ -23,7 +22,9 @@ import './WorkspaceShell.css';
  */
 export default function WorkspaceShell({ user, onLogout, children, active, legacy = false }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem('morrow-sidebar-collapsed') === 'true');
   const mobileCloseRef = useRef(null);
+  useEffect(() => { window.localStorage.setItem('morrow-sidebar-collapsed', String(sidebarCollapsed)); }, [sidebarCollapsed]);
   const menuButtonRef = useRef(null);
   const location = useLocation();
   const { t } = useLanguage();
@@ -36,7 +37,6 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
     { label: t('nav.imageStudio'), to: '/image-studio', icon: Image, key: 'image-studio' },
     { label: t('nav.marketing') || 'Marketing', to: '/marketing', icon: Megaphone, key: 'marketing' },
     { label: t('nav.calendar'), to: '/calendar', icon: CalendarDays, key: 'calendar' },
-    { label: t('dashboard.channelsLabel') || 'Channels', to: '/channels', icon: Users, key: 'channels' },
     { label: t('nav.aiResponder'), to: '/ai-responder', icon: Bot, key: 'ai-responder' },
     { label: t('nav.history'), to: '/history', icon: History, key: 'history' },
     { label: t('profile.title'), to: '/business-profile', icon: Building2, key: 'business-profile' },
@@ -44,13 +44,20 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
       ? [{ label: t('nav.admin'), to: '/admin', icon: Settings, key: 'admin' }]
       : []),
   ];
-  const current = navItems.find((item) => item.key === activeRoute) || navItems[0];
+  const current = navItems.find((item) => item.key === activeRoute) || (activeRoute === 'channels' ? { label: t('dashboard.channelsLabel') || 'Connected channels' } : navItems[0]);
 
   const close = () => setMobileOpen(false);
   const openNavigation = () => {
     setMobileOpen(true);
     requestAnimationFrame(() => mobileCloseRef.current?.focus());
   };
+  useEffect(() => {
+    const closeMobileDrawerOnDesktop = () => {
+      if (window.innerWidth >= 768) setMobileOpen(false);
+    };
+    window.addEventListener('resize', closeMobileDrawerOnDesktop);
+    return () => window.removeEventListener('resize', closeMobileDrawerOnDesktop);
+  }, []);
   useEffect(() => {
     if (!mobileOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
@@ -63,7 +70,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
   const credits = user?.is_unlimited ? t('nav.creditsUnlimited') : t('nav.credits', { count: user?.free_tokens ?? 0 });
   return (
     <LucideProvider size={18} strokeWidth={1.5}>
-      <div className="m-app">
+      <div className={`m-app${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}>
         <a className="m-skip-link" href="#main-content">{t('nav.skipToContent')}</a>
 
         <aside
@@ -76,11 +83,13 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               <span className="m-sidebar__brand-name m-sidebar__label">{BRAND_NAME}</span>
             </Link>
             <IconButton ref={mobileCloseRef} className="m-sidebar__close-mobile" icon={X} label={t('nav.closeNavigation')} onClick={close} />
+            <IconButton className="m-sidebar__collapse" icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose} label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} aria-controls="main-navigation" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} />
           </div>
 
           <Link
             to="/create"
             className="m-rail-create"
+            title={sidebarCollapsed ? t('nav.createPost') : undefined}
             onClick={close}
             aria-label={t('nav.createPost')}
             aria-current={activeRoute === 'create' ? 'page' : undefined}
@@ -89,7 +98,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
             <span className="m-sidebar__label">{t('nav.createPost')}</span>
           </Link>
 
-          <nav className="m-nav" aria-label={t('dashboard.workspaceSection')}>
+          <nav id="main-navigation" className="m-nav" aria-label={t('dashboard.workspaceSection')}>
             <span className="m-nav__heading m-sidebar__label">{t('dashboard.workspaceSection')}</span>
             {navItems.map(({ key, to, label, icon: Icon }) => (
               <Link
@@ -98,6 +107,7 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
                 className="m-nav__link"
                 aria-current={activeRoute === key ? 'page' : undefined}
                 aria-label={label}
+                title={sidebarCollapsed ? label : undefined}
                 onClick={close}
               >
                 <span className="m-nav__icon" aria-hidden="true"><Icon /></span>
@@ -111,12 +121,13 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
               type="button"
               className="m-nav__link"
               aria-label={t('nav.billing')}
+              title={sidebarCollapsed ? t('nav.billing') : undefined}
               onClick={() => { close(); window.dispatchEvent(new CustomEvent('brandora:upgrade-required')); }}
             >
               <span className="m-nav__icon" aria-hidden="true"><CreditCard /></span>
               <span className="m-sidebar__label">{t('nav.billing')}</span>
             </button>
-            <button type="button" className="m-nav__link" aria-label={t('nav.logout')} onClick={onLogout}>
+            <button type="button" className="m-nav__link" aria-label={t('nav.logout')} title={sidebarCollapsed ? t('nav.logout') : undefined} onClick={onLogout}>
               <span className="m-nav__icon" aria-hidden="true"><LogOut /></span>
               <span className="m-sidebar__label">{t('nav.logout')}</span>
             </button>
@@ -135,7 +146,6 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
             <div className="m-topbar__actions">
               <Badge tone="accent-2" className="m-topbar__credits morrow-yellow-badge">{credits}</Badge>
               <NotificationBell />
-              <LanguageSelector />
               <Button
                 variant="secondary"
                 size="sm"

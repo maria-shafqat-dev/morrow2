@@ -18,14 +18,25 @@
 }
 
 .business-profile-page .business-profile-heading {
-  align-items: flex-end;
-  margin: 0 0 1.5rem;
-  padding: 0 0 1.35rem;
-  border-bottom: 1px solid var(--bp-line);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0 0 1.35rem;
+  padding: 1.3rem 1.4rem;
+  overflow: hidden;
+  border: 1px solid #4a3061;
+  border-radius: 17px;
+  background: linear-gradient(138deg, #321b4b 0%, #472a60 58%, #654276 100%);
+  box-shadow: 0 12px 26px -20px rgb(50 27 75 / 55%);
 }
+.business-profile-page .business-profile-heading::after { position: absolute; z-index: -1; top: -75px; right: -35px; width: 185px; height: 185px; border: 1px solid rgb(243 200 75 / 25%); border-radius: 50%; box-shadow: 0 0 0 20px rgb(255 255 255 / 3%), 0 0 0 42px rgb(255 255 255 / 2%); content: ""; pointer-events: none; }
+.business-profile-page .business-profile-heading > div { position: relative; z-index: 1; min-width: 0; }
 
 .business-profile-page .business-profile-heading .eyebrow {
-  color: #8a6812;
+  color: #f4d46c;
   font-size: .67rem;
   font-weight: 750;
   letter-spacing: .13em;
@@ -33,7 +44,7 @@
 
 .business-profile-page .business-profile-heading h3 {
   margin: .55rem 0 .4rem;
-  color: var(--bp-ink);
+  color: #fffdf8;
   font-size: clamp(1.8rem, 3vw, 2.35rem);
   font-weight: 680;
   letter-spacing: -.045em;
@@ -43,7 +54,7 @@
 .business-profile-page .business-profile-heading p {
   max-width: 620px;
   margin: 0;
-  color: var(--bp-muted);
+  color: rgb(255 253 248 / 78%);
   font-size: .91rem;
   line-height: 1.6;
 }
@@ -51,10 +62,13 @@
 .business-profile-page .profile-edit-button {
   min-height: 42px;
   padding: .65rem .9rem;
-  border: 1px solid #ddd2e3;
+  border: 1px solid #f4d46c;
   border-radius: 10px;
-  color: var(--bp-plum);
-  background: #fff;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  color: #342247;
+  background: #f4d46c;
   font-size: .8rem;
   font-weight: 650;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
@@ -62,8 +76,8 @@
 
 .business-profile-page .profile-edit-button:hover {
   transform: translateY(-1px);
-  border-color: #c7b4d1;
-  background: #faf7fc;
+  border-color: #ffe58a;
+  background: #ffe58a;
 }
 
 .business-profile-page .business-profile-card {
@@ -326,7 +340,11 @@
   .business-profile-page .business-profile-heading {
     align-items: flex-start;
     flex-direction: column;
+    gap: .85rem;
+    padding: 1rem;
   }
+
+  .business-profile-page .profile-edit-button { min-height: 38px; }
 
   .business-profile-page .business-profile-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
