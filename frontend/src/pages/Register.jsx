@@ -58,7 +58,7 @@ export default function Register() {
         description="Create your free Morrow account and try the AI social media manager: generate content, build a content calendar and auto-schedule posts across channels."
         path="/register"
       />
-      <AuthShell
+      <AuthShell variant="register"
         title={t('auth.registerTitle')}
         sub={t('auth.registerSub')}
         alt={<>{t('auth.haveAccount')} <Link to="/login">{t('auth.loginBtn')}</Link></>}

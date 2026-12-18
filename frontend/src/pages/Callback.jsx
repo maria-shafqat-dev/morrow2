@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Logo } from '../components/ui';
+import api from '../api/axios';
+import { consumeSocialOAuthState } from '../api/socialOAuth';
 
 function Callback() {
   const { platform } = useParams();
@@ -17,40 +19,36 @@ function Callback() {
 
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
+    const state = params.get('state');
     const error = params.get('error');
 
-    console.log(`[CALLBACK] Platform: ${platform}, Code: ${code ? 'YES' : 'NO'}, Error: ${error || 'none'}`);
-
     if (error) {
-      console.error(`[CALLBACK] OAuth error from ${platform}:`, error);
+      consumeSocialOAuthState(platform, state);
       toast.error(t('callback.errorBody'));
       setStatus(t('callback.errorBody'));
       setTimeout(() => navigate('/'), 3000);
       return;
     }
 
-    if (!code) {
-      console.error(`[CALLBACK] No authorization code received for ${platform}`);
+    if (!code || !consumeSocialOAuthState(platform, state)) {
+      console.error(`[CALLBACK] Missing code or invalid OAuth state for ${platform}`);
       toast.error(t('callback.errorBody'));
       setStatus(t('callback.errorBody'));
       setTimeout(() => navigate('/'), 3000);
       return;
     }
 
-    // Full page-level navigation to the backend callback. The backend exchanges
-    // the code, saves the account, and issues a 302 RedirectResponse back to
-    // /dashboard?connection_success=... which the browser follows directly —
-    // so the address bar lands on the Dashboard with the result params. The
-    // JWT is passed as a query param because a top-level navigation can't carry
-    // an Authorization header.
-    const base = import.meta.env.VITE_API_BASE_URL || '/api';
-    const token = localStorage.getItem('brandora_token') || '';
-    const callbackUrl =
-      `${base}/social/callback/${platform}` +
-      `?code=${encodeURIComponent(code)}` +
-      `&access_token=${encodeURIComponent(token)}`;
-    console.log(`[CALLBACK] Navigating to backend: ${callbackUrl}`);
-    window.location.href = callbackUrl;
+    // Remove the short-lived provider code and state from browser history
+    // before the authenticated backend exchange. The Morrow JWT stays in the
+    // Authorization header added by the API client, never in a URL.
+    window.history.replaceState({}, '', window.location.pathname);
+    api.post(`/social/callback/${platform}`, { code, state })
+      .then(({ data }) => { window.location.assign(data.redirect_url); })
+      .catch((err) => {
+        toast.error(err.response?.data?.detail || t('callback.errorBody'));
+        setStatus(t('callback.errorBody'));
+        setTimeout(() => navigate('/'), 3000);
+      });
   }, [platform, navigate, t]);
 
   return (

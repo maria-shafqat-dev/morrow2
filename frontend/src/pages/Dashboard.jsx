@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { extractApiError } from '../api/axios';
+import { beginSocialOAuth } from '../api/socialOAuth';
 import { useLanguage } from '../i18n/LanguageContext';
 import { isLocalUiPreview } from '../auth';
 import GuideBot from '../components/GuideBot';
@@ -648,12 +649,7 @@ export default function Dashboard({ user, onLogout }) {
 
   const handleConnect = async (platform) => {
     try {
-      const { data } = await api.get(`/social/connect/${platform}`, { withCredentials: true }); // lets the API set the TikTok state cookie
-      if (data.auth_url) {
-        window.location.href = data.auth_url;
-      } else {
-        toast.error(t('dashboard.noAuthUrl', { platform }));
-      }
+      await beginSocialOAuth(platform);
     } catch (err) {
       const detail = err.response?.data?.detail || err.message || t('dashboard.connectFailed', { platform });
       toast.error(detail);

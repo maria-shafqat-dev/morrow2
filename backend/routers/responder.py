@@ -149,7 +149,7 @@ async def upload_logo(request: Request, file: UploadFile = File(...), user: dict
 
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="Upload an image file (PNG, JPG or WebP).")
-    data = await file.read()
+    data = await file.read(MAX_LOGO_BYTES + 1)
     if not data:
         raise HTTPException(status_code=400, detail="The file is empty.")
     if len(data) > MAX_LOGO_BYTES:
@@ -278,9 +278,7 @@ async def get_channel_health(user: dict = Depends(get_current_user)):
 
 
 def _is_admin(user: dict) -> bool:
-    from config import ADMIN_EMAIL
-
-    return bool(user.get("is_admin")) or (user.get("email") or "").lower() == ADMIN_EMAIL
+    return bool(user.get("is_admin"))
 
 
 @router.get("/inbound-log")
@@ -475,6 +473,13 @@ async def mark_read(payload: MarkReadRequest | None = None, user: dict = Depends
             _own_notifications(_uid(user)).where(filter=FieldFilter("read", "==", False)), {"read": True}
         )
     return {"updated": updated}
+
+
+@router.delete("/notifications")
+async def clear_notifications(user: dict = Depends(get_current_user)):
+    """Clear only the signed-in user's in-app notifications."""
+    deleted = await firebase_db.delete_where(_own_notifications(_uid(user)))
+    return {"deleted": deleted}
 
 
 # --------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCheck, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import { isAuthenticated } from '../auth';
@@ -22,7 +22,7 @@ export default function NotificationBell() {
     if (!isAuthenticated()) return;
     try {
       const { data } = await api.get('/responder/notifications');
-      setItems(data.items || []);
+      setItems((data.items || []).filter((n) => !n.read));
       setUnread(data.unread || 0);
       if (lastUnread.current !== null && data.unread > lastUnread.current) {
         const newest = (data.items || []).find((n) => !n.read);
@@ -59,6 +59,25 @@ export default function NotificationBell() {
       setUnread(0);
       lastUnread.current = 0;
     } catch { /* ignore */ }
+  };
+
+  const clearAll = async () => {
+    if (items.length === 0) return;
+    try {
+      try {
+        await api.delete('/responder/notifications');
+      } catch (err) {
+        if (err.response?.status !== 404) throw err;
+        // Older running backend builds can dismiss alerts through the existing read endpoint.
+        await api.post('/responder/notifications/read', {});
+      }
+      setItems([]);
+      setUnread(0);
+      lastUnread.current = 0;
+      toast.success('Notifications cleared');
+    } catch {
+      toast.error('Could not clear notifications');
+    }
   };
 
   const openItem = async (n) => {
@@ -127,7 +146,12 @@ export default function NotificationBell() {
         <div className="m-popover m-bell__panel" role="dialog" aria-label="Notifications">
           <div className="m-bell__head">
             <p className="m-bell__title">Alerts</p>
-            {unread > 0 && <Badge tone="accent">{unread} unread</Badge>}
+            <div className="m-bell__head-actions">
+              {unread > 0 && <Badge tone="accent">{unread} unread</Badge>}
+              <button type="button" className="m-bell__clear" onClick={clearAll} disabled={items.length === 0}>
+                <Trash2 size={14} aria-hidden="true" /> Clear
+              </button>
+            </div>
           </div>
           {items.length === 0 ? (
             <p className="m-bell__empty">No alerts yet. Messages that need your approval show up here.</p>

@@ -1,6 +1,7 @@
 import PublicLayout from '../components/PublicLayout';
 import SEO from '../components/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
+import './LegalPages.css';
 
 export default function Privacy() {
   const { t } = useLanguage();
@@ -11,7 +12,7 @@ export default function Privacy() {
         description="Read the Morrow privacy policy to understand how Meveryx collects, uses and protects your data across our AI social media management platform."
         path="/privacy"
       />
-      <article className="prose prose-invert max-w-4xl px-6 py-32 mx-auto">
+      <article className="legal-document">
         <h1>{t('privacy.h1')}</h1>
         <p className="lead">
           {t('privacy.lead')}

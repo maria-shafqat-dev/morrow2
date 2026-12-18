@@ -752,6 +752,17 @@ def _detect_media_type(filename: str, content_type: str) -> str:
     return "image"
 
 
+async def _read_upload_bounded(upload: UploadFile, media_type: str) -> bytes:
+    """Read at most the configured media limit into memory."""
+    import media_rules
+
+    limit = media_rules.MAX_VIDEO_BYTES if media_type == "video" else media_rules.MAX_IMAGE_BYTES
+    data = await upload.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=media_rules.check_upload_size(len(data), media_type))
+    return data
+
+
 async def _upload_to_local_with_url(request: Request, file_bytes: bytes, filename: str, media_type: str = "image") -> str:
     """Save file to local disk and return the absolute public URL."""
     return await _upload_to_local(file_bytes, filename, media_type, request)
@@ -784,8 +795,8 @@ async def publish_content(
     media_type = None
 
     if media and media.filename:
-        file_bytes = await media.read()
         media_type = _detect_media_type(media.filename, media.content_type or "")
+        file_bytes = await _read_upload_bounded(media, media_type)
         print(f"[CONTENT] Read media: {media.filename}, type={media_type}, size={len(file_bytes)} bytes")
 
         try:

@@ -134,8 +134,10 @@ export default function Profile({ user, onLogout }) {
     <WorkspaceShell user={profileUser} onLogout={onLogout} active="profile">
       <div className="m-page profile-page">
         <header className="account-page-head m-page-banner">
-          <span className="account-page-head__eyebrow">WORKSPACE SETTINGS</span>
-          <h1>My account</h1>
+          <div className="account-page-head__title">
+            <span className="account-page-head__eyebrow">WORKSPACE SETTINGS</span>
+            <h1>My account</h1>
+          </div>
           <p>Manage your personal details, profile photo and preferences.</p>
         </header>
 

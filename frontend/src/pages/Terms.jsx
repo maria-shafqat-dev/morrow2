@@ -1,6 +1,7 @@
 import PublicLayout from '../components/PublicLayout';
 import SEO from '../components/SEO';
 import { useLanguage } from '../i18n/LanguageContext';
+import './LegalPages.css';
 
 export default function Terms() {
   const { t } = useLanguage();
@@ -11,7 +12,7 @@ export default function Terms() {
         description="Review the Morrow terms of service that govern your use of our AI social media management, content generation and scheduling platform."
         path="/terms"
       />
-      <article className="prose prose-invert max-w-4xl px-6 py-32 mx-auto">
+      <article className="legal-document">
         <h1>{t('terms.h1')}</h1>
         <p className="lead">
           {t('terms.lead')}

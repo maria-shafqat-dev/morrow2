@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException, Request
 from jose import jwt, JWTError
 
 import firebase_db
-from config import SECRET_KEY, ALGORITHM, utc_now, ADMIN_EMAIL
+from config import SECRET_KEY, ALGORITHM, utc_now, ADMIN_EMAIL, IS_LOCAL_APP
 
 TRIAL_DAYS = 30
 PRO_PRICE = "$29/mo"
@@ -130,7 +130,7 @@ async def apply_dev_override(user: dict) -> dict:
     users pass through untouched and keep the standard 3-token / free-trial
     behaviour.
     """
-    if (user.get("email") or "").lower() != DEV_OVERRIDE_EMAIL.lower():
+    if not IS_LOCAL_APP or (user.get("email") or "").lower() != DEV_OVERRIDE_EMAIL.lower():
         return user
 
     locks = {"free_tokens": DEV_OVERRIDE_TOKENS}
@@ -297,12 +297,7 @@ async def _spend_token(transaction, ref) -> int | None:
 
 
 async def require_admin(user: dict = Depends(get_current_user)) -> dict:
-    """Restrict an endpoint to the sole administrator account.
-
-    Admin access is granted EXCLUSIVELY to the exact email in ADMIN_EMAIL
-    (maria.ai.tech@gmail.com by default). Any other authenticated user —
-    regardless of any stored ``is_admin`` flag — is rejected with 403.
-    """
-    if (user.get("email") or "").lower() != ADMIN_EMAIL:
+    """Restrict an endpoint to accounts explicitly provisioned as admins."""
+    if not bool(user.get("is_admin")):
         raise HTTPException(status_code=403, detail="Forbidden: admin access required.")
     return user

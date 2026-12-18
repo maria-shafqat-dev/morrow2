@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from datetime import timedelta
+import secrets
 from typing import List
 import httpx
 import json
 import os
 from urllib.parse import urlencode
+from pydantic import BaseModel, Field
 from models import SocialAccount
 from deps import get_current_user
 import firebase_db
@@ -15,7 +17,7 @@ from config import (
     INSTAGRAM_CLIENT_ID, INSTAGRAM_CLIENT_SECRET, INSTAGRAM_REDIRECT_URI,
     TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REDIRECT_URI,
     ADMIN_EMAIL, FRONTEND_URL, META_ENGAGEMENT_SCOPES,
-    GRAPH_BASE, FB_OAUTH_DIALOG,
+    GRAPH_BASE, FB_OAUTH_DIALOG, utc_now,
 )
 from tiktok_client import TikTokError, tiktok
 
@@ -204,7 +206,16 @@ async def connect_platform(
         client_id=config["client_id"],
         redirect_uri=config["redirect_uri"],
     )
-    return {"platform": platform, "auth_url": auth_url, "status": "ready"}
+    state = secrets.token_urlsafe(32)
+    now = utc_now()
+    await firebase_db.oauth_states.document(state).create({
+        "provider": f"social:{platform}",
+        "user_id": user["id"],
+        "created_at": now,
+        "expires_at": now + timedelta(minutes=10),
+    })
+    auth_url += "&" + urlencode({"state": state})
+    return {"platform": platform, "auth_url": auth_url, "state": state, "status": "ready"}
 
 
 async def _exchange_code_for_token(platform: str, code: str) -> str:
@@ -389,29 +400,46 @@ async def _resolve_callback_user(request: Request, access_token: str = "") -> di
     return await apply_dev_override(user)
 
 
-@router.get("/callback/{platform}")
-async def auth_callback(
-    request: Request,
-    platform: str,
-    code: str = "",
-    access_token: str = "",
-):
-    print(f"[SOCIAL] Callback for {platform}, code={'YES' if code else 'NO'}")
+class SocialOAuthCallback(BaseModel):
+    code: str = Field(min_length=1, max_length=4096)
+    state: str = Field(min_length=20, max_length=128)
 
-    def fail(error: str):
-        return RedirectResponse(
-            _dashboard_url(**{"connection_success": "false", "platform": platform, "error": error}),
-            status_code=302,
-        )
+
+@firebase_db.async_transactional
+async def _consume_social_state(transaction, state_ref, platform: str):
+    snapshot = await state_ref.get(transaction=transaction)
+    state_doc = snapshot.to_dict() if snapshot.exists else None
+    if not state_doc or state_doc.get("provider") != f"social:{platform}":
+        return None
+    transaction.delete(state_ref)
+    return state_doc
+
+
+@router.post("/callback/{platform}")
+async def auth_callback(
+    platform: str,
+    payload: SocialOAuthCallback,
+    user: dict = Depends(get_current_user),
+):
+    code = payload.code
+    print(f"[SOCIAL] Callback for {platform}, authorization code received")
 
     if platform not in PLATFORM_CONFIGS:
-        return fail("unsupported_platform")
+        raise HTTPException(status_code=404, detail="Unsupported platform")
 
-    if not code:
-        return fail("no_code")
+    state_doc = await _consume_social_state(
+        firebase_db.db.transaction(), firebase_db.oauth_states.document(payload.state), platform
+    )
+    if not state_doc or state_doc.get("user_id") != user.get("id"):
+        raise HTTPException(status_code=400, detail="OAuth state is invalid, expired, or belongs to another session. Please reconnect the account.")
+    expires_at = state_doc.get("expires_at")
+    if expires_at is not None:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=utc_now().tzinfo)
+        if expires_at < utc_now():
+            raise HTTPException(status_code=400, detail="OAuth state expired. Please reconnect the account.")
 
     try:
-        user = await _resolve_callback_user(request, access_token)
         user_token = await _exchange_code_for_token(platform, code)
         print(f"[SOCIAL] Got user token for {platform}")
 
@@ -515,17 +543,14 @@ async def auth_callback(
         _save_accounts()
         print(f"[SOCIAL] Saved {platform} account with page_id={page_id}, ig_id={ig_business_id}")
 
-        return RedirectResponse(
-            _dashboard_url(**{"connection_success": "true", "platform": platform}),
-            status_code=302,
-        )
+        return {"redirect_url": _dashboard_url(**{"connection_success": "true", "platform": platform})}
 
     except HTTPException as e:
         print(f"[SOCIAL] Auth error for {platform}: {e.detail}")
-        return fail("not_authenticated")
+        raise
     except Exception as e:
-        print(f"[SOCIAL] Error for {platform}: {e}")
-        return fail("exchange_failed")
+        print(f"[SOCIAL] Error for {platform}: {type(e).__name__}")
+        raise HTTPException(status_code=502, detail="The social platform authorization failed. Please try connecting again.") from e
 
 
 @router.delete("/disconnect/{platform}")

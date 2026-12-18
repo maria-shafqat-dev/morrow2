@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { ArrowRight, BarChart3, CalendarDays, Sparkles, PenLine } from 'lucide-react';
 import api, { extractApiError } from '../api/axios';
 import SEO from '../components/SEO';
 import { Logo } from '../components/ui';
@@ -9,6 +10,45 @@ import { useLanguage } from '../i18n/LanguageContext';
 /* ─────────────────────────────────────────────
    AuthPanel — the left brand showcase
 ───────────────────────────────────────────── */
+function LoginShowcase() {
+  return (
+    <div className="auth-panel auth-login-showcase">
+      <div className="auth-login-showcase__content">
+        <div className="auth-login-showcase__brand"><Logo size={40} /></div>
+        <div className="auth-login-showcase__intro">
+          <span className="auth-login-showcase__eyebrow"><span /> Creative workspace</span>
+          <h2>The Market of <span>tomorrow</span></h2>
+          <p>Your content, calendar, and insights come together in one social workspace.</p>
+        </div>
+        <div className="auth-login-preview" aria-hidden="true">
+          <div className="auth-login-preview__header">
+            <span className="auth-login-preview__icon"><BarChart3 size={19} /></span>
+            <span><strong>Engagement overview</strong><small>Workspace preview</small></span>
+            <span className="auth-login-preview__period">Weekly</span>
+          </div>
+          <svg className="auth-login-preview__chart" viewBox="0 0 320 94" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="morrow-login-chart-fill" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity=".32" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M0 23H320 M0 48H320 M0 73H320" stroke="white" strokeOpacity=".12" strokeDasharray="3 5" fill="none" />
+            <path d="M0 75 C20 70 26 56 46 60 S75 72 94 49 S123 55 143 42 S166 26 188 35 S210 47 232 26 S262 29 282 18 S306 15 320 7 L320 94 L0 94Z" fill="url(#morrow-login-chart-fill)" />
+            <path d="M0 75 C20 70 26 56 46 60 S75 72 94 49 S123 55 143 42 S166 26 188 35 S210 47 232 26 S262 29 282 18 S306 15 320 7" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" fill="none" />
+            <circle cx="282" cy="18" r="4.5" fill="var(--highlight)" />
+          </svg>
+          <div className="auth-login-preview__days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+          <div className="auth-login-preview__tools">
+            <span><PenLine size={15} /> Create</span>
+            <span><CalendarDays size={15} /> Schedule</span>
+            <span><Sparkles size={15} /> Insights</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 function AuthPanel() {
   const features = [
     { icon: '✦', label: 'AI-powered content generation' },
@@ -65,41 +105,39 @@ function AuthPanel() {
 /* ─────────────────────────────────────────────
    AuthShell — shared split-screen shell
 ───────────────────────────────────────────── */
-export function AuthShell({ title, sub, children, alt }) {
+export function AuthShell({ title, sub, children, alt, variant }) {
+  const useWorkspaceStyle = variant === 'login' || variant === 'register';
+  const homeLink = (
+    <Link to="/" className="auth-back-link" aria-label="Back to home">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Back to home
+    </Link>
+  );
+
   return (
-    <div className="auth-root">
-      <AuthPanel />
-
+    <div className={useWorkspaceStyle ? 'auth-root auth-root--login auth-root--' + variant : 'auth-root'}>
+      {useWorkspaceStyle ? <LoginShowcase /> : <AuthPanel />}
       <div className="auth-form-side">
-        {/* Top-right corner back-to-home link */}
-        <Link to="/" className="auth-back-link" aria-label="Back to home">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Home
-        </Link>
-
+        {!useWorkspaceStyle && homeLink}
         <div className="auth-form-wrap">
-          {/* Card */}
-          <div className="auth-card">
-            {/* Brand (mobile only) */}
-            <div className="auth-card-mobile-brand">
-              <Logo size={32} />
+          <div className="auth-form-stack">
+            {useWorkspaceStyle && homeLink}
+            <div className="auth-card">
+              <div className="auth-card-mobile-brand"><Logo size={32} /></div>
+              {useWorkspaceStyle && <div className="auth-login-kicker"><span /> {variant === 'register' ? 'Create account' : 'Account access'}</div>}
+              <h1 className="auth-form-title">{title}</h1>
+              {sub && <p className="auth-form-sub">{sub}</p>}
+              {children}
+              {alt && <div className="auth-alt">{alt}</div>}
             </div>
-
-            <h1 className="auth-form-title">{title}</h1>
-            {sub && <p className="auth-form-sub">{sub}</p>}
-
-            {children}
-
-            {alt && <div className="auth-alt">{alt}</div>}
           </div>
         </div>
       </div>
     </div>
   );
 }
-
 /* ─────────────────────────────────────────────
    Login page
 ───────────────────────────────────────────── */
@@ -147,6 +185,7 @@ export default function Login() {
         path="/login"
       />
       <AuthShell
+        variant="login"
         title={t('auth.loginTitle')}
         sub={t('auth.loginSub')}
         alt={<>{t('auth.noAccount')} <Link to="/register">{t('auth.getStarted')}</Link></>}
@@ -237,7 +276,7 @@ export default function Login() {
                 {t('common.loading')}
               </>
             ) : (
-              t('auth.loginBtn')
+              <>{t('auth.loginBtn')} <ArrowRight size={18} aria-hidden={true} /></>
             )}
           </button>
         </form>

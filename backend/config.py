@@ -21,7 +21,15 @@ def _required_url(name: str) -> str:
 APP_BASE_URL = _required_url("APP_BASE_URL")
 API_BASE_URL = _required_url("API_BASE_URL")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "brandora-secret-key-change-in-production")
+IS_LOCAL_APP = urlparse(APP_BASE_URL).hostname in {"localhost", "127.0.0.1", "::1"}
+MORROW_ENV = os.getenv("MORROW_ENV", "development" if IS_LOCAL_APP else "production").strip().lower()
+_INSECURE_LOCAL_SECRET = "brandora-secret-key-change-in-production"
+_configured_secret = os.getenv("SECRET_KEY", "").strip()
+if not _configured_secret and (not IS_LOCAL_APP or MORROW_ENV == "production"):
+    raise RuntimeError("SECRET_KEY must be set to a strong random value for non-local deployments.")
+if _configured_secret == _INSECURE_LOCAL_SECRET and (not IS_LOCAL_APP or MORROW_ENV == "production"):
+    raise RuntimeError("The development SECRET_KEY is not allowed for non-local deployments.")
+SECRET_KEY = _configured_secret or _INSECURE_LOCAL_SECRET
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 TOKEN_EXPIRE_DAYS = 7

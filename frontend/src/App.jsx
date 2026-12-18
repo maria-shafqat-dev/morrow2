@@ -26,6 +26,7 @@ const Channels = lazy(() => import('./pages/Channels'));
 const Scheduler = lazy(() => import('./pages/Scheduler'));
 const Calendar = lazy(() => import('./pages/Calendar'));
 const History = lazy(() => import('./pages/History'));
+const Payments = lazy(() => import('./pages/Payments'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Profile = lazy(() => import('./pages/Profile'));
 const BusinessProfilePage = lazy(() => import('./pages/BusinessProfilePage'));
@@ -269,6 +270,14 @@ function AppContent() {
             }
           />
           <Route
+            path="/payments"
+            element={
+              <ProtectedRoute>
+                <Payments user={user} onLogout={handleLogout} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/profile"
             element={
               <ProtectedRoute>
@@ -293,6 +302,14 @@ function AppContent() {
                 <ErrorBoundary label="AI responder" reloadTo="/ai-responder" showDetail>
                   <AIResponder user={user} onLogout={handleLogout} />
                 </ErrorBoundary>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute>
+                <Admin user={user} onLogout={handleLogout} view="users" />
               </ProtectedRoute>
             }
           />

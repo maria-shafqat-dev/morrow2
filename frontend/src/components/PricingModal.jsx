@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Building2, Check, CircleUserRound, Mail, Sparkles, X, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Building2, Check, CircleUserRound, Sparkles, X, Zap } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
 // Freemium token paywall — Static: Free / Standard / Premium.
@@ -14,8 +15,8 @@ const PLANS = [
     name: 'Starter',
     summary: 'A focused start for solo creators.',
     icon: CircleUserRound,
-    price: '1,200 PKR',
-    per: '1,000 – 1,500 PKR · 30 days',
+    price: '1,500 PKR',
+    per: '30 days',
     tokens: '50 credits',
     features: [
       '50 AI content & image generation credits',
@@ -30,8 +31,8 @@ const PLANS = [
     name: 'Plus',
     summary: 'More room to grow your brand.',
     icon: Sparkles,
-    price: '2,800 PKR',
-    per: '2,000 – 4,000 PKR · 30 days',
+    price: '4,000 PKR',
+    per: '30 days',
     tokens: '150 credits',
     featured: true,
     features: [
@@ -48,8 +49,8 @@ const PLANS = [
     name: 'Enterprise',
     summary: 'Flexible support for growing teams.',
     icon: Building2,
-    price: '6,500 PKR',
-    per: 'Starting 6,000+ PKR · Custom tailored',
+    price: '8,000 PKR',
+    per: '30 days',
     tokens: '500+ credits',
     features: [
       '500+ credits / Custom monthly allotment',
@@ -84,6 +85,7 @@ function getCurrentUser() {
 
 export default function PricingModal() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState(getCurrentUser);
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -140,6 +142,12 @@ export default function PricingModal() {
   // Keep focus inside when switching between the plan list and the contact panel.
   useEffect(() => { if (open) closeRef.current?.focus(); }, [selectedPlan, open]);
 
+  const openPayment = (planId) => {
+    setOpen(false);
+    setSelectedPlan(null);
+    navigate('/payments?plan=' + encodeURIComponent(planId));
+  };
+
   if (!open) return null;
 
   const ContactIcon = selectedPlan?.icon || Sparkles;
@@ -149,12 +157,6 @@ export default function PricingModal() {
   const creditBalance = user?.is_unlimited
     ? t('nav.creditsUnlimited')
     : typeof user?.free_tokens === 'number' ? t('nav.credits', { count: user.free_tokens }) : null;
-
-  const mailto = `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(
-    `Morrow ${selectedPlan?.name || 'Plan'} Activation Request (${selectedPlan?.tokens || ''})`
-  )}&body=${encodeURIComponent(
-    `Hello Morrow team,\n\nI would like to activate the ${selectedPlan?.name} plan (${selectedPlan?.tokens} for ${selectedPlan?.price}).\nMy registered account email is: ${user?.email || ''}\n\nThank you!`
-  )}`;
 
   return (
     <div className="upgrade-modal-overlay" data-lenis-prevent onClick={() => setOpen(false)}>
@@ -174,12 +176,12 @@ export default function PricingModal() {
           <div className="pricing-contact" style={{ '--tier-color': `var(--tier-${selectedPlan.id})`, '--tier-text': `var(--tier-${selectedPlan.id}-text)` }}>
             <div className="pricing-contact-icon"><ContactIcon size={27} aria-hidden="true" /></div>
             <span className="pricing-contact-plan">{selectedPlan.name} · {selectedPlan.price} · {selectedPlan.tokens}</span>
-            <h3 className="pricing-contact-title" id="pricing-contact-title">Development Mode</h3>
+            <h3 className="pricing-contact-title" id="pricing-contact-title">Review your plan</h3>
             <p className="pricing-contact-msg">
-              Morrow is currently in development mode. To activate your <strong>{selectedPlan.name}</strong> plan ({selectedPlan.tokens} for {selectedPlan.price}), please contact us at <a className="pricing-contact-email" href={mailto}>{ADMIN_EMAIL}</a> and our team will manually upgrade your account.
+              Continue to Payments to review checkout for your selected plan.
             </p>
             <div className="pricing-contact-actions">
-              <a className="btn btn-primary btn-lg" href={mailto}><Mail size={17} aria-hidden="true" /> Contact our team</a>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => openPayment(selectedPlan.id)}>Continue to payments <ArrowRight size={17} aria-hidden="true" /></button>
               <button type="button" className="btn btn-outline btn-lg" onClick={() => setSelectedPlan(null)}><ArrowLeft size={17} aria-hidden="true" /> Back to plans</button>
             </div>
           </div>

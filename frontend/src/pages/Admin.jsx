@@ -2,9 +2,11 @@ import { useState } from 'react';
 import api from '../api/axios';
 import { useLanguage } from '../i18n/LanguageContext';
 import WorkspaceShell from '../components/WorkspaceShell';
+import UsersDirectory from './Users';
+import { PaymentRecords } from './Payments';
 import { isAuthenticated } from '../auth';
 
-export default function Admin({ user, onLogout }) {
+export default function Admin({ user, onLogout, view }) {
   const [email, setEmail] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -40,7 +42,7 @@ export default function Admin({ user, onLogout }) {
     );
   }
 
-  if (user?.email !== 'maria.ai.tech@gmail.com') {
+  if (!user?.is_admin) {
     return (
       <WorkspaceShell user={user} onLogout={onLogout} active="admin">
         <div className="auth-card">
@@ -51,6 +53,13 @@ export default function Admin({ user, onLogout }) {
     );
   }
 
+  if (view === 'users') {
+    return (
+      <WorkspaceShell user={user} onLogout={onLogout} active="users">
+        <UsersDirectory />
+      </WorkspaceShell>
+    );
+  }
   return (
     <>
       <WorkspaceShell user={user} onLogout={onLogout} active="admin">
@@ -102,6 +111,7 @@ export default function Admin({ user, onLogout }) {
           </p>
         </div>
       </div>
+        <PaymentRecords />
       </WorkspaceShell>
     </>
   );

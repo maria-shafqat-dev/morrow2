@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Globe, Shield, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { beginSocialOAuth } from '../api/socialOAuth';
 import { useLanguage } from '../i18n/LanguageContext';
 import WorkspaceShell from '../components/WorkspaceShell';
 import { Badge, Button, Card, PageHeader, PlatformTile, platformLabel, Skeleton } from '../components/ui';
@@ -68,13 +69,7 @@ export default function Channels({ user, onLogout }) {
   const handleConnect = async (platform) => {
     setActing(platform);
     try {
-      const { data } = await api.get(`/social/connect/${platform}`, { withCredentials: true }); // lets the API set the TikTok state cookie
-      if (data.auth_url) {
-        window.location.href = data.auth_url;
-      } else {
-        toast.error(t('dashboard.noAuthUrl', { platform }) || `No auth URL for ${platform}`);
-        setActing(null);
-      }
+      await beginSocialOAuth(platform);
     } catch (err) {
       const detail = err.response?.data?.detail || err.message || t('dashboard.connectFailed', { platform });
       toast.error(detail);

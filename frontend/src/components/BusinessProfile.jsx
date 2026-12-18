@@ -3,6 +3,7 @@ import { Check, Pencil, Save, Users, X } from 'lucide-react';
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import api, { extractApiError } from '../api/axios';
+import { beginSocialOAuth } from '../api/socialOAuth';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const EMPTY_PROFILE = { business_name: '', business_type: '', industry: '', bio: '', website: '', location: '', social_accounts: { facebook: '', instagram: '', linkedin: '', tiktok: '' } };
@@ -38,9 +39,7 @@ export default function BusinessProfile({ user, accounts = [], onProfileSaved, o
 
   const handleConnect = async (platform) => {
     try {
-      const { data } = await api.get(`/social/connect/${platform}`, { withCredentials: true }); // lets the API set the TikTok state cookie
-      if (data.auth_url) window.location.href = data.auth_url;
-      else toast.error(t('profile.connectionFailed'));
+      await beginSocialOAuth(platform);
     } catch (error) {
       toast.error(error.response?.data?.detail || t('profile.connectionFailed'));
     }

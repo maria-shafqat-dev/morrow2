@@ -19,11 +19,12 @@ import firebase_db
 from firebase_db import FieldFilter
 import limits
 from config import utc_now
-from usage import get_optional_user, record_usage
+from usage import record_usage
 from deps import get_current_user, require_subscription, require_token, deduct_token
 from routers.content import (
     _boosted_ai_prompt,
     _detect_media_type,
+    _read_upload_bounded,
     _generate_post_content,
     _post_to_facebook,
     _post_to_instagram,
@@ -220,8 +221,8 @@ async def create_scheduled_post(
 
     elif media and media.filename:
         # Option A — upload the attached file now so the publish step is only a URL
-        file_bytes = await media.read()
         media_type = _detect_media_type(media.filename, media.content_type or "")
+        file_bytes = await _read_upload_bounded(media, media_type)
         try:
             media_url = await _upload_to_local(file_bytes, media.filename, media_type, request)
         except HTTPException:
@@ -268,16 +269,12 @@ async def create_scheduled_post(
 
 
 @router.get("/schedule")
-async def list_scheduled_posts(request: Request):
-    """Return scheduled posts ordered by time. Scoped to the logged-in user
-    when authenticated (the publish engine still tags every post with its
-    owner, so multi-tenant safety is preserved)."""
-    user = await get_optional_user(request)
+async def list_scheduled_posts(user: dict = Depends(get_current_user)):
+    """Return scheduled posts belonging to the authenticated user."""
     session = _get_session()
     try:
         q = session.query(ScheduledPost)
-        if user:
-            q = q.filter(ScheduledPost.created_by == user.get("email"))
+        q = q.filter(ScheduledPost.created_by == user.get("email"))
         rows = q.order_by(ScheduledPost.scheduled_at.asc()).all()
         return [_serialize(r) for r in rows]
     finally:
@@ -675,12 +672,12 @@ async def delete_note(note_id: str, user: dict = Depends(require_subscription)):
 
 
 @router.delete("/schedule/{post_id}")
-def delete_scheduled_post(post_id: int):
-    """Remove a pending or failed scheduled post."""
+def delete_scheduled_post(post_id: int, user: dict = Depends(get_current_user)):
+    """Remove a pending or failed scheduled post owned by the caller."""
     session = _get_session()
     try:
         post = session.get(ScheduledPost, post_id)
-        if not post:
+        if not post or post.created_by != user.get("email"):
             raise HTTPException(status_code=404, detail="Scheduled post not found")
         if post.status not in ("pending", "failed"):
             raise HTTPException(status_code=400, detail="Only pending or failed posts can be removed")

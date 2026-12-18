@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard, Megaphone,
-  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound, X,
+  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound, UsersRound, X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Badge, Button, IconButton } from './ui';
@@ -39,9 +39,10 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
     { label: t('nav.calendar'), to: '/calendar', icon: CalendarDays, key: 'calendar' },
     { label: t('nav.aiResponder'), to: '/ai-responder', icon: Bot, key: 'ai-responder' },
     { label: t('nav.history'), to: '/history', icon: History, key: 'history' },
+    { label: 'Payments', to: '/payments', icon: CreditCard, key: 'payments' },
     { label: t('profile.title'), to: '/business-profile', icon: Building2, key: 'business-profile' },
-    ...(user?.is_admin || user?.email === 'maria.ai.tech@gmail.com'
-      ? [{ label: t('nav.admin'), to: '/admin', icon: Settings, key: 'admin' }]
+    ...(user?.is_admin
+      ? [{ label: 'Users', to: '/users', icon: UsersRound, key: 'users' }, { label: t('nav.admin'), to: '/admin', icon: Settings, key: 'admin' }]
       : []),
   ];
   const current = navItems.find((item) => item.key === activeRoute) || (activeRoute === 'channels' ? { label: t('dashboard.channelsLabel') || 'Connected channels' } : navItems[0]);

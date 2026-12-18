@@ -44,7 +44,7 @@ function Navbar({ user, onLogout, active }) {
             <Link to="/history" className={`nav-link ${active === 'history' ? 'active' : ''}`}>
               {t('nav.history')}
             </Link>
-            {user?.email === 'maria.ai.tech@gmail.com' && (
+            {user?.is_admin && (
               <Link to="/admin" className={`nav-link ${active === 'admin' ? 'active' : ''}`}>
                 {t('nav.admin')}
               </Link>

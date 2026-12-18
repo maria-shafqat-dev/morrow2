@@ -447,6 +447,14 @@ function Calendar({ user, onLogout }) {
                         onKeyDown={(event) => openDayFromKeyboard(event, d)}
                       >
                         <div className="month-cell-num">{d.getDate()}</div>
+                        {dayEvents.length > 0 && (
+                          <div className="month-cell-events" aria-hidden="true">
+                            {dayEvents.slice(0, 2).map((event) => (
+                              <span key={event.name} className={'cal-event-label cal-event-label--' + event.kind} title={event.name}>{event.name}</span>
+                            ))}
+                            {dayEvents.length > 2 && <span className="cal-event-label cal-event-label--more">+{dayEvents.length - 2} more</span>}
+                          </div>
+                        )}
                         <div className="month-cell-posts">
                           {dayPosts.slice(0, 3).map((p) => <PostChip key={p.id} p={p} />)}
                           {dayNotes.slice(0, 2).map((n) => <NoteChip key={n.id} n={n} />)}
@@ -475,6 +483,14 @@ function Calendar({ user, onLogout }) {
                         <span className="wc-name">{t('calendar.' + WEEKDAYS[(d.getDay() + 6) % 7])}</span>
                         <span className="wc-date">{d.getDate()}</span>
                       </div>
+                      {dayEvents.length > 0 && (
+                        <div className="week-cal-events" aria-hidden="true">
+                          {dayEvents.slice(0, 2).map((event) => (
+                            <span key={event.name} className={'cal-event-label cal-event-label--' + event.kind} title={event.name}>{event.name}</span>
+                          ))}
+                          {dayEvents.length > 2 && <span className="cal-event-label cal-event-label--more">+{dayEvents.length - 2} more</span>}
+                        </div>
+                      )}
                       <div className="wc-add">{t('calendar.add')}</div>
                       <div className="wc-posts">
                         {dayPosts.slice(0, 3).map((p) => <PostChip key={p.id} p={p} />)}

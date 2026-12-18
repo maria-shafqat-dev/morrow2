@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morrow — The Market of Tomorrow</title>
+<meta name="description" content="Morrow is an AI-powered social media workspace. Create branded content, plan campaigns, publish, analyze, and engage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ---------- */
+:root{
+  --bg:#07090D;
+  --bg-2:#0A0D12;
+  --surface:#101318;
+  --surface-2:#161618;
+  --card:#101318;
+  --glass:rgba(255,255,255,.04);
+  --hairline:rgba(255,255,255,.10);
+  --hairline-2:rgba(255,255,255,.06);
+  --border-strong:rgba(255,255,255,.18);
+  --fg:#F4F6F8;
+  --fg-strong:#FFFFFF;
+  --fg-muted:rgba(255,255,255,.62);
+  --fg-subtle:rgba(255,255,255,.42);
+  --accent:#00D2C8;
+  --accent-2:#8B5CF6;
+  --yellow:#FACC15;
+  --display:'Plus Jakarta Sans','Inter',sans-serif;
+  --body:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --pop:0 18px 40px -12px rgba(0,0,0,.7);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--body);
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;min-height:100dvh;
+}
+h1,h2,h3,h4{font-family:var(--display);font-weight:400;line-height:1.06;letter-spacing:-.03em;color:var(--fg-strong)}
+h1{font-size:clamp(40px,7vw,92px);letter-spacing:-.045em;line-height:.98}
+h2{font-size:clamp(28px,4vw,52px);letter-spacing:-.035em}
+h3{font-size:clamp(18px,2vw,24px);letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+ul{list-style:none}
+img,svg{display:block;max-width:100%}
+::selection{background:var(--accent);color:#04231f}
+
+/* ---------- Layout ---------- */
+.wrap{width:100%;max-width:1180px;margin-inline:auto;padding-inline:24px}
+.section{padding:clamp(80px,10vw,140px) 0;position:relative}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--fg-subtle);
+}
+.eyebrow::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.head{max-width:680px;margin:0 auto 64px;text-align:center}
+.head h2{margin-top:18px}
+.head p{margin-top:18px;font-size:16px;color:var(--fg-muted);line-height:1.6}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 20px;border-radius:999px;font-family:var(--body);
+  font-size:14px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;
+  transition:transform .22s var(--ease),background .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease);
+}
+.btn--primary{background:var(--fg-strong);color:var(--bg)}
+.btn--primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -8px rgba(255,255,255,.25)}
+.btn--ghost{background:var(--glass);color:var(--fg);border:1px solid var(--hairline)}
+.btn--ghost:hover{background:rgba(255,255,255,.09);border-color:var(--border-strong);transform:translateY(-2px)}
+.btn--accent{background:var(--accent);color:#04231f;box-shadow:0 0 8px rgba(0,210,200,.7)}
+.btn--accent:hover{transform:translateY(-2px);box-shadow:0 10px 30px -8px rgba(0,210,200,.55)}
+.btn--yellow{background:var(--yellow);color:#1a1400;box-shadow:0 0 8px rgba(250,204,21,.5)}
+.btn--yellow:hover{transform:translateY(-2px);box-shadow:0 10px 30px -8px rgba(250,204,21,.55)}
+.btn--sm{padding:9px 15px;font-size:13px}
+
+/* ---------- Nav ---------- */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100;
+  width:min(1180px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;
+  gap:16px;padding:8px 8px 8px 16px;border-radius:999px;
+  background:rgba(10,13,18,.72);border:1px solid var(--hairline);
+  backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  opacity:1;transition:background .3s var(--ease),border-color .3s var(--ease)}
+.nav.is-scrolled{background:rgba(10,13,18,.9);border-color:var(--border-strong)}
+.nav_logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:19px;letter-spacing:-.02em;color:var(--fg-strong)}
+.nav_logo .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-family:var(--body);font-size:13px;font-weight:700}
+.nav_links{display:none;align-items:center;gap:2px}
+@media(min-width:900px){.nav_links{display:flex}}
+.nav_links a{padding:8px 13px;border-radius:999px;font-size:14px;font-weight:500;color:var(--fg-muted);transition:color .2s var(--ease),background .2s var(--ease)}
+.nav_links a:hover{color:var(--fg-strong);background:var(--glass)}
+.nav_actions{display:flex;align-items:center;gap:6px}
+.nav_login{padding:8px 13px;font-size:14px;font-weight:500;color:var(--fg-muted)}
+.nav_login:hover{color:var(--fg-strong)}
+.nav_toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--glass);border:1px solid var(--hairline);color:var(--fg)}
+@media(min-width:900px){.nav_toggle{display:none}}
+.nav_toggle svg{width:17px;height:17px}
+.mobile_menu{position:fixed;inset:0;z-index:99;background:var(--bg);padding:96px 24px 32px;display:flex;flex-direction:column;gap:4px;transform:translateY(-100%);opacity:0;visibility:hidden;transition:transform .45s var(--ease),opacity .3s var(--ease),visibility .45s}
+.mobile_menu.is-open{transform:translateY(0);opacity:1;visibility:visible}
+.mobile_menu a{padding:16px 8px;font-family:var(--display);font-size:24px;color:var(--fg-strong);border-bottom:1px solid var(--hairline-2)}
+
+/* ---------- Hero ---------- */
+.hero{padding:clamp(140px,17vh,200px) 0 clamp(80px,10vw,120px);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto -10%;height:90%;background:radial-gradient(50% 50% at 30% 20%,rgba(0,210,200,.14),transparent 70%),radial-gradient(40% 40% at 80% 10%,rgba(139,92,246,.12),transparent 70%);pointer-events:none}
+.hero_grid{position:relative;display:grid;gap:56px;align-items:center;grid-template-columns:1fr}
+@media(min-width:1000px){.hero_grid{grid-template-columns:1.05fr 1fr;gap:48px}}
+.hero_copy{position:relative;z-index:1}
+.hero h1{margin-top:22px}
+.hero h1 em{font-style:italic;font-weight:300;background:linear-gradient(120deg,#fff 20%,var(--accent) 55%,var(--accent-2) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero_sub{margin-top:18px;font-family:var(--body);font-size:clamp(16px,1.6vw,20px);font-weight:500;color:var(--accent);letter-spacing:-.01em}
+.hero_desc{margin-top:16px;max-width:520px;font-size:16px;color:var(--fg-muted);line-height:1.65}
+.hero_actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.hero_note{margin-top:18px;font-size:13px;color:var(--fg-subtle)}
+
+/* Hero dashboard */
+.dash{position:relative;z-index:1;border-radius:20px;padding:16px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--pop)}
+.dash_top{display:flex;align-items:center;gap:7px;padding:2px 4px 12px}
+.dash_dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+.dash_dot:nth-child(1){background:#ff5f57}.dash_dot:nth-child(2){background:#febc2e}.dash_dot:nth-child(3){background:#28c840}
+.dash_title{margin-left:8px;font-size:11px;color:var(--fg-subtle);font-family:ui-monospace,monospace}
+.dash_body{display:grid;gap:10px}
+.dash_row{display:grid;gap:10px;grid-template-columns:1.4fr 1fr}
+@media(max-width:520px){.dash_row{grid-template-columns:1fr}}
+.dash_card{border-radius:14px;padding:14px;background:rgba(255,255,255,.04);border:1px solid var(--hairline-2)}
+.dash_card h4{font-family:var(--body);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:10px}
+.dash_metric{font-family:var(--display);font-size:26px;letter-spacing:-.03em;color:var(--fg-strong);line-height:1}
+.dash_metric small{font-family:var(--body);font-size:11px;font-weight:600;color:var(--accent);margin-left:6px}
+.dash_chart{position:relative;height:96px;margin-top:10px}
+.dash_chart svg{width:100%;height:100%;overflow:visible}
+.dash_chart .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1000;stroke-dashoffset:1000}
+.dash_chart .grid{stroke:rgba(255,255,255,.06);stroke-width:1}
+.dash_accounts{display:flex;flex-direction:column;gap:7px}
+.dash_account{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.04)}
+.dash_account_icon{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:9px;font-weight:700;flex:0 0 auto}
+.dash_account_name{font-size:11px;font-weight:600;color:var(--fg)}
+.dash_account_meta{font-size:10px;color:var(--fg-subtle)}
+.dash_account .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.dash_swatches{display:flex;gap:6px;margin-top:6px}
+.dash_swatch{width:24px;height:24px;border-radius:7px;border:1px solid var(--hairline)}
+.dash_schedule{display:flex;flex-direction:column;gap:6px}
+.dash_sched_item{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.04)}
+.dash_sched_time{font-family:ui-monospace,monospace;font-size:10px;color:var(--accent);min-width:38px}
+.dash_sched_text{font-size:11px;color:var(--fg)}
+.dash_sched_badge{margin-left:auto;font-size:9px;padding:2px 6px;border-radius:99px;background:rgba(0,210,200,.14);color:var(--accent);font-weight:600}
+
+/* ---------- Integrations ---------- */
+.integrations{padding:clamp(64px,8vw,100px) 0;border-top:1px solid var(--hairline-2);border-bottom:1px solid var(--hairline-2)}
+.platforms{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:860px;margin:0 auto}
+@media(min-width:700px){.platforms{grid-template-columns:repeat(4,1fr)}}
+.platform{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 14px;border-radius:16px;background:var(--glass);border:1px solid var(--hairline);transition:transform .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease)}
+.platform:hover{transform:translateY(-4px);border-color:var(--border-strong);background:rgba(255,255,255,.06)}
+.platform_icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.platform_name{font-size:14px;font-weight:600;color:var(--fg-strong)}
+.platform_meta{font-size:11px;color:var(--fg-subtle)}
+
+/* ---------- Problem ---------- */
+.problem_grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.problem_grid{grid-template-columns:repeat(3,1fr)}}
+.problem_card{padding:28px 24px;border-radius:18px;background:var(--glass);border:1px solid var(--hairline);transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.problem_card:hover{transform:translateY(-4px);border-color:var(--border-strong)}
+.problem_icon{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;margin-bottom:18px;color:#fff}
+.problem_card h3{font-size:20px;margin-bottom:8px}
+.problem_card p{font-size:14px;color:var(--fg-muted);line-height:1.6}
+
+/* ---------- Overview ---------- */
+.overview{border-top:1px solid var(--hairline-2)}
+.overview_dash{max-width:960px;margin:0 auto;border-radius:22px;padding:18px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop)}
+.overview_dash_top{display:flex;align-items:center;gap:7px;padding-bottom:14px}
+.overview_dash_url{margin-left:10px;flex:1;height:24px;border-radius:6px;background:rgba(255,255,255,.05);display:flex;align-items:center;padding:0 10px;font-size:11px;color:var(--fg-subtle);font-family:ui-monospace,monospace}
+.overview_dash_body{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.overview_dash_body{grid-template-columns:1.6fr 1fr}}
+.overview_panel{padding:18px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--hairline-2)}
+.overview_panel h4{font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:12px}
+.overview_features{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.overview_feature{display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--hairline-2)}
+.overview_feature_icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:0 0 auto;font-size:13px}
+.overview_feature_name{font-size:12px;font-weight:600;color:var(--fg)}
+.overview_feature_desc{font-size:11px;color:var(--fg-subtle);line-height:1.4;margin-top:2px}
+.overview_stat{padding:18px;border-radius:14px;background:linear-gradient(160deg,rgba(0,210,200,.12),rgba(139,92,246,.12));border:1px solid var(--hairline);display:flex;flex-direction:column;gap:14px}
+.overview_stat_val{font-family:var(--display);font-size:28px;letter-spacing:-.03em;color:var(--fg-strong);line-height:1}
+.overview_stat_lbl{font-size:11px;color:var(--fg-muted)}
+
+/* ---------- Feature split ---------- */
+.split{display:grid;gap:48px;align-items:center;grid-template-columns:1fr}
+@media(min-width:1000px){.split{grid-template-columns:1fr 1fr;gap:64px}}
+.split_copy h2{margin-top:16px}
+.split_copy > p{margin-top:18px;font-size:16px;color:var(--fg-muted);line-height:1.65}
+.points{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.point{display:flex;align-items:flex-start;gap:11px;font-size:14px;color:var(--fg)}
+.point::before{content:"";flex:0 0 auto;width:18px;height:18px;border-radius:50%;background:rgba(0,210,200,.15);margin-top:1px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2300D2C8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center}
+.split_actions{margin-top:28px}
+
+/* Editor mock */
+.editor{border-radius:20px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop);overflow:hidden}
+.editor_bar{display:flex;align-items:center;gap:7px;padding:12px 16px;border-bottom:1px solid var(--hairline-2)}
+.editor_bar_title{font-size:12px;font-weight:600;color:var(--fg-muted);margin-left:6px}
+.editor_bar_badge{margin-left:auto;font-size:10px;padding:2px 8px;border-radius:99px;background:rgba(0,210,200,.14);color:var(--accent);font-weight:600}
+.editor_body{padding:18px}
+.editor_prompt{padding:12px 14px;border-radius:12px;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.25);font-size:13px;color:var(--fg);display:flex;gap:9px}
+.editor_prompt::before{content:"✦";color:var(--accent-2);font-size:14px;line-height:1}
+.editor_draft{margin-top:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--hairline-2);font-size:13px;color:var(--fg-muted);line-height:1.6}
+.editor_draft strong{display:block;margin-bottom:5px;font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-subtle)}
+.editor_preview{margin-top:14px;border-radius:14px;border:1px solid var(--hairline-2);overflow:hidden}
+.editor_preview_head{display:flex;align-items:center;gap:9px;padding:11px 13px}
+.editor_preview_avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px}
+.editor_preview_name{font-size:12px;font-weight:600;color:var(--fg)}
+.editor_preview_meta{font-size:10px;color:var(--fg-subtle)}
+.editor_preview_img{aspect-ratio:1/1;background:radial-gradient(60% 60% at 30% 30%,rgba(0,210,200,.5),transparent 70%),radial-gradient(60% 60% at 70% 70%,rgba(139,92,246,.5),transparent 70%),var(--bg-2);display:grid;place-items:center;color:#fff;font-family:var(--display);font-size:18px;letter-spacing:-.02em}
+.editor_preview_foot{padding:11px 13px;font-size:12px;color:var(--fg-muted)}
+
+/* ---------- Gallery ---------- */
+.gallery{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:48px}
+@media(min-width:900px){.gallery{grid-template-columns:repeat(4,1fr)}}
+.gallery_card{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/5;border:1px solid var(--hairline);display:flex;flex-direction:column;justify-content:flex-end;padding:16px;color:#fff;transition:transform .4s var(--ease),border-color .4s var(--ease)}
+.gallery_card:hover{transform:translateY(-6px);border-color:var(--border-strong)}
+.gallery_card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.75))}
+.gallery_card > *{position:relative;z-index:1}
+.gallery_card_tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.65);margin-bottom:5px}
+.gallery_card_title{font-family:var(--display);font-size:16px;letter-spacing:-.01em}
+.gallery_card--1{background:linear-gradient(135deg,#00D2C8,#4A15A3)}
+.gallery_card--2{background:linear-gradient(135deg,#8B5CF6,#200B48)}
+.gallery_card--3{background:linear-gradient(135deg,#FF9D42,#4A15A3)}
+.gallery_card--4{background:linear-gradient(135deg,#36C9A0,#200B48)}
+
+/* ---------- Brand Kit ---------- */
+.brandkit{display:grid;gap:24px;grid-template-columns:1fr;margin-top:48px}
+@media(min-width:900px){.brandkit{grid-template-columns:1.2fr 1fr}}
+.brandboard{border-radius:20px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop);padding:24px}
+.brandboard_logo{display:flex;align-items:center;gap:11px;padding-bottom:18px;border-bottom:1px solid var(--hairline-2)}
+.brandboard_logo .mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-family:var(--body);font-weight:700;font-size:16px}
+.brandboard_logo_name{font-family:var(--display);font-size:20px;color:var(--fg-strong);letter-spacing:-.02em}
+.brandboard_logo_tag{font-size:11px;color:var(--fg-subtle)}
+.brandboard_sec{margin-top:20px}
+.brandboard_sec h5{font-family:var(--body);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:10px}
+.brandboard_swatches{display:flex;gap:8px;flex-wrap:wrap}
+.brandboard_swatch{width:48px;height:48px;border-radius:11px;border:1px solid var(--hairline);position:relative;overflow:hidden}
+.brandboard_swatch span{position:absolute;bottom:3px;left:5px;font-size:8px;font-family:ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.brandboard_type_display{font-family:var(--display);font-size:24px;color:var(--fg-strong);letter-spacing:-.02em;line-height:1}
+.brandboard_type_body{font-size:13px;color:var(--fg-muted);margin-top:6px}
+.brandboard_graphics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.brandboard_graphic{aspect-ratio:1/1;border-radius:12px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-family:var(--display);font-size:12px;position:relative;overflow:hidden}
+.brandboard_graphic::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.55))}
+.brandboard_graphic > *{position:relative}
+.brandboard_graphic--1{background:linear-gradient(135deg,#00D2C8,#4A15A3)}
+.brandboard_graphic--2{background:linear-gradient(135deg,#FACC15,#FF9D42)}
+.brandkit_copy h2{margin-top:16px}
+.brandkit_copy > p{margin-top:18px;font-size:16px;color:var(--fg-muted);line-height:1.65}
+
+/* ---------- Calendar ---------- */
+.calendar{max-width:960px;margin:48px auto 0;border-radius:20px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop);overflow:hidden}
+.calendar_head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--hairline-2)}
+.calendar_title{font-family:var(--display);font-size:17px;color:var(--fg-strong)}
+.calendar_nav{display:flex;gap:6px}
+.calendar_nav button{width:30px;height:30px;border-radius:8px;background:var(--glass);border:1px solid var(--hairline-2);display:grid;place-items:center;color:var(--fg-muted);transition:background .2s var(--ease)}
+.calendar_nav button:hover{background:rgba(255,255,255,.08)}
+.calendar_grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--hairline-2)}
+.calendar_day{padding:10px 6px;background:var(--bg-2);font-family:var(--body);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-subtle);text-align:center}
+.calendar_cell{position:relative;min-height:88px;padding:9px 7px;background:var(--bg);transition:background .2s var(--ease)}
+.calendar_cell:hover{background:var(--bg-2)}
+.calendar_cell.is-muted{background:var(--bg-2);color:var(--fg-subtle)}
+.calendar_date{font-family:var(--display);font-size:12px;color:var(--fg)}
+.calendar_cell.is-muted .calendar_date{color:var(--fg-subtle)}
+.calendar_cell.is-today .calendar_date{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--accent);color:#04231f;font-family:var(--body);font-weight:700;font-size:11px}
+.calendar_event{margin-top:5px;padding:3px 6px;border-radius:5px;font-size:10px;font-weight:600;color:#fff;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(5px)}
+.calendar_event--turquoise{background:rgba(0,210,200,.7)}
+.calendar_event--violet{background:rgba(139,92,246,.7)}
+.calendar_event--purple{background:rgba(74,21,163,.8)}
+.calendar_event--yellow{background:rgba(250,204,21,.75);color:#1a1400}
+.calendar_event--mint{background:rgba(54,201,160,.7)}
+
+/* ---------- Publishing ---------- */
+.pub_flow{display:grid;gap:28px;align-items:center;margin-top:48px;grid-template-columns:1fr}
+@media(min-width:900px){.pub_flow{grid-template-columns:1fr auto 1fr}}
+.pub_center{justify-self:center;width:100%;max-width:320px;border-radius:18px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop);overflow:hidden}
+.pub_center_head{display:flex;align-items:center;gap:9px;padding:12px 14px}
+.pub_avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px}
+.pub_name{font-size:13px;font-weight:600;color:var(--fg-strong)}
+.pub_meta{font-size:10px;color:var(--fg-subtle)}
+.pub_body{padding:0 14px 14px}
+.pub_body_text{font-size:13px;color:var(--fg-muted);line-height:1.55}
+.pub_image{aspect-ratio:16/10;border-radius:10px;margin-top:10px;background:linear-gradient(135deg,#00D2C8,#4A15A3);display:grid;place-items:center;color:#fff;font-family:var(--display);font-size:14px}
+.pub_platforms{display:grid;gap:10px}
+.pub_preview{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:var(--glass);border:1px solid var(--hairline);opacity:0;transform:translateX(-16px)}
+.pub_preview_icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:0 0 auto;font-size:12px;font-weight:700}
+.pub_preview_name{font-size:12px;font-weight:600;color:var(--fg-strong)}
+.pub_preview_meta{font-size:10px;color:var(--fg-subtle)}
+.pub_preview_badge{margin-left:auto;font-size:9px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,.14);color:#10B981;font-weight:600}
+
+/* ---------- Analytics ---------- */
+.analytics_grid{display:grid;gap:14px;grid-template-columns:1fr;margin-top:48px}
+@media(min-width:700px){.analytics_grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.analytics_grid{grid-template-columns:1.4fr 1fr}}
+.analytics_chart_card{border-radius:20px;padding:22px;background:var(--glass);border:1px solid var(--hairline);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.analytics_chart_head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.analytics_chart_head h3{font-size:17px}
+.analytics_filters{display:flex;gap:5px}
+.analytics_filter{padding:4px 11px;border-radius:999px;font-size:11px;font-weight:600;color:var(--fg-subtle);background:var(--glass);border:1px solid transparent}
+.analytics_filter.is-active{background:var(--accent);color:#04231f;border-color:var(--accent)}
+.analytics_chart{position:relative;height:210px}
+.analytics_chart svg{width:100%;height:100%;overflow:visible}
+.analytics_chart .grid{stroke:rgba(255,255,255,.06);stroke-width:1}
+.analytics_chart .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1200;stroke-dashoffset:1200}
+.analytics_chart .line-2{stroke:var(--accent-2)}
+.analytics_legend{display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--fg-subtle)}
+.analytics_legend span{display:inline-flex;align-items:center;gap:6px}
+.analytics_legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.analytics_side{display:flex;flex-direction:column;gap:12px}
+.analytics_metric{border-radius:16px;padding:18px;background:var(--glass);border:1px solid var(--hairline)}
+.analytics_metric_label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-subtle)}
+.analytics_metric_val{font-family:var(--display);font-size:28px;letter-spacing:-.03em;color:var(--fg-strong);margin-top:5px;line-height:1}
+.analytics_metric_delta{font-size:11px;color:var(--accent);font-weight:600;margin-top:5px}
+.analytics_rings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.analytics_ring{text-align:center}
+.analytics_ring svg{width:100%;max-width:70px;margin-inline:auto}
+.analytics_ring circle{fill:none;stroke-width:7}
+.analytics_ring .track{stroke:rgba(255,255,255,.08)}
+.analytics_ring .fill{stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;stroke-dasharray:200;stroke-dashoffset:200}
+.analytics_ring_label{font-size:10px;color:var(--fg-subtle);margin-top:5px}
+.analytics_note{text-align:center;font-size:11px;color:var(--fg-subtle);margin-top:22px}
+
+/* ---------- Insights ---------- */
+.insights_grid{display:grid;gap:20px;grid-template-columns:1fr;margin-top:48px}
+@media(min-width:900px){.insights_grid{grid-template-columns:1.3fr 1fr}}
+.insight_cards{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:600px){.insight_cards{grid-template-columns:1fr 1fr}}
+.insight_card{padding:20px;border-radius:16px;background:var(--glass);border:1px solid var(--hairline);transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.insight_card:hover{transform:translateY(-3px);border-color:var(--border-strong)}
+.insight_card_icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;margin-bottom:12px;font-size:14px}
+.insight_card h4{font-family:var(--display);font-size:15px;margin-bottom:6px}
+.insight_card p{font-size:12px;color:var(--fg-muted);line-height:1.55}
+.strategy{border-radius:20px;padding:24px;background:linear-gradient(160deg,rgba(32,11,72,.9),rgba(74,21,163,.6));border:1px solid rgba(139,92,246,.3);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:var(--pop)}
+.strategy h3{font-size:18px;margin-bottom:16px}
+.strategy_list{display:flex;flex-direction:column;gap:12px}
+.strategy_item{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:rgba(255,255,255,.78);line-height:1.5}
+.strategy_item::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:6px;box-shadow:0 0 8px var(--accent)}
+.strategy_badge{display:inline-block;margin-top:16px;padding:5px 11px;border-radius:999px;background:rgba(0,210,200,.16);color:var(--accent);font-size:11px;font-weight:600}
+
+/* ---------- Responder ---------- */
+.responder_flow{display:flex;flex-direction:column;gap:12px;max-width:680px;margin:48px auto 0}
+.msg{display:flex;gap:11px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--hairline);opacity:0;transform:translateY(14px)}
+.msg_avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:0 0 auto}
+.msg_name{font-size:12px;font-weight:600;color:var(--fg-strong)}
+.msg_text{font-size:13px;color:var(--fg-muted);margin-top:3px;line-height:1.5}
+.msg_tag{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(0,210,200,.14);color:var(--accent);font-weight:600;margin-top:7px;display:inline-block}
+.msg--rule{background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.3)}
+.msg--rule .msg_tag{background:rgba(139,92,246,.2);color:var(--accent-2)}
+.msg--reply{background:linear-gradient(135deg,rgba(0,210,200,.1),rgba(139,92,246,.1));border-color:rgba(0,210,200,.3)}
+.msg--reply .msg_tag{background:rgba(16,185,129,.16);color:#10B981}
+
+/* ---------- Steps ---------- */
+.steps{display:grid;gap:22px;grid-template-columns:1fr;margin-top:48px;position:relative}
+@media(min-width:900px){.steps{grid-template-columns:repeat(4,1fr)}}
+.steps::before{content:"";position:absolute;top:34px;left:8%;right:8%;height:2px;background:var(--hairline);z-index:0}
+@media(max-width:899px){.steps::before{display:none}}
+.steps_progress{position:absolute;top:34px;left:8%;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:1;width:0%;transition:width .1s linear}
+@media(max-width:899px){.steps_progress{display:none}}
+.step{position:relative;z-index:2;text-align:center}
+.step_num{width:68px;height:68px;border-radius:50%;margin:0 auto 16px;display:grid;place-items:center;background:var(--bg);border:1.5px solid var(--hairline);font-family:var(--display);font-size:18px;color:var(--fg);transition:all .3s var(--ease)}
+.step.is-active .step_num{background:var(--accent);color:#04231f;border-color:var(--accent);box-shadow:0 0 0 7px rgba(0,210,200,.14)}
+.step h3{font-size:17px;margin-bottom:6px}
+.step p{font-size:13px;color:var(--fg-muted);line-height:1.55;max-width:230px;margin-inline:auto}
+
+/* ---------- Audience ---------- */
+.audience_grid{display:grid;gap:16px;grid-template-columns:1fr;margin-top:48px}
+@media(min-width:700px){.audience_grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.audience_grid{grid-template-columns:repeat(4,1fr)}}
+.audience_card{padding:24px 20px;border-radius:18px;background:var(--glass);border:1px solid var(--hairline);transition:transform .3s var(--ease),border-color .3s var(--ease)}
+.audience_card:hover{transform:translateY(-4px);border-color:var(--border-strong)}
+.audience_icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:#fff;margin-bottom:16px}
+.audience_card h3{font-size:17px;margin-bottom:6px}
+.audience_card p{font-size:13px;color:var(--fg-muted);line-height:1.55}
+
+/* ---------- Pricing (PixelCard wrapper) ---------- */
+.pricing_grid{display:grid;gap:16px;grid-template-columns:1fr;margin-top:48px}
+@media(min-width:900px){.pricing_grid{grid-template-columns:repeat(3,1fr)}}
+
+.pixel-card{
+  position:relative;overflow:hidden;isolation:isolate;outline:none;
+  user-select:none;-webkit-tap-highlight-color:transparent;border-radius:20px;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(0,210,200,.10),transparent 60%),linear-gradient(180deg,#161618 0%,#101318 100%);
+  box-shadow:0 24px 48px -24px rgba(0,0,0,.85),0 8px 18px -10px rgba(0,0,0,.6);
+  transition:box-shadow .28s var(--ease),transform .28s var(--ease);
+}
+.pixel-card::after{
+  content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.06);
+  pointer-events:none;transition:box-shadow .26s ease;
+}
+.pixel-card[data-active]::after{
+  box-shadow:inset 0 0 0 1px rgba(0,210,200,.45),inset 0 1px 0 rgba(255,255,255,.10),0 0 0 1px rgba(0,210,200,.18);
+}
+.pixel-card--featured{
+  background:radial-gradient(120% 80% at 50% 0%,rgba(0,210,200,.18),transparent 60%),linear-gradient(180deg,#1a1830 0%,#12101c 100%);
+  border:2px solid var(--accent);
+  box-shadow:0 0 0 4px rgba(0,210,200,.10),var(--pop);
+}
+.pixel-card--featured::after{box-shadow:inset 0 0 0 1px rgba(0,210,200,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.pixel-card-canvas{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;pointer-events:none}
+.pixel-card > :not(.pixel-card-canvas){position:relative;z-index:1}
+.pixel-card:focus-visible{box-shadow:var(--pop),0 0 0 3px rgba(0,210,200,.45)}
+
+.pixel-card .price{
+  position:relative;background:transparent !important;border:0 !important;box-shadow:none !important;
+  border-radius:0;width:100%;height:100%;padding:28px 24px;transition:none;
+  display:flex;flex-direction:column;
+}
+.pixel-card .price:hover{transform:none;box-shadow:none}
+.pixel-card .price_features li::before{background-color:rgba(0,210,200,.20)}
+.pixel-card .price_amount,.pixel-card .price_name{text-shadow:0 1px 12px rgba(0,0,0,.55)}
+.pixel-card .btn{position:relative;z-index:3}
+.pixel-card .price_badge{z-index:3}
+.price_badge{position:absolute;top:-12px;left:24px;padding:4px 12px;border-radius:999px;background:var(--accent);color:#04231f;font-family:var(--body);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.price_name{font-family:var(--display);font-size:19px;color:var(--fg-strong)}
+.price_price{display:flex;align-items:baseline;gap:6px;margin-top:14px}
+.price_amount{font-family:var(--display);font-size:34px;letter-spacing:-.03em;color:var(--fg-strong);line-height:1}
+.price_period{font-size:12px;color:var(--fg-subtle)}
+.price_credits{margin-top:6px;font-size:12px;color:var(--accent);font-weight:600}
+.price_desc{margin-top:14px;font-size:13px;color:var(--fg-muted);line-height:1.55}
+.price_features{display:flex;flex-direction:column;gap:9px;margin-top:20px;flex:1}
+.price_features li{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--fg)}
+.price_features li::before{content:"";flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:rgba(0,210,200,.16);margin-top:2px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='%2300D2C8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center}
+.price .btn{margin-top:20px;width:100%}
+.pricing_note{margin-top:24px;text-align:center;font-size:12px;color:var(--fg-subtle)}
+
+/* ---------- FAQ ---------- */
+.faq_list{max-width:740px;margin:48px auto 0;display:flex;flex-direction:column;gap:8px}
+.faq_item{border:1px solid var(--hairline);border-radius:14px;background:var(--glass);overflow:hidden;transition:border-color .22s var(--ease),background .22s var(--ease)}
+.faq_item[open]{border-color:var(--border-strong);background:rgba(255,255,255,.06)}
+.faq_summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;font-family:var(--body);font-size:15px;font-weight:500;color:var(--fg-strong)}
+.faq_summary::-webkit-details-marker{display:none}
+.faq_summary_icon{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--glass);border:1px solid var(--hairline);display:grid;place-items:center;transition:transform .28s var(--ease),background .28s var(--ease)}
+.faq_item[open] .faq_summary_icon{transform:rotate(45deg);background:var(--accent);color:#04231f;border-color:var(--accent)}
+.faq_summary_icon svg{width:12px;height:12px}
+.faq_content{padding:0 22px 20px;font-size:14px;color:var(--fg-muted);line-height:1.65}
+
+/* ---------- Final CTA ---------- */
+.cta{padding:clamp(64px,8vw,120px) 0}
+.cta_inner{position:relative;overflow:hidden;border-radius:26px;padding:clamp(48px,7vw,96px) 32px;text-align:center;border:1px solid var(--hairline);background:radial-gradient(60% 70% at 50% 0%,rgba(0,210,200,.18),transparent 70%),linear-gradient(180deg,var(--surface),var(--bg));box-shadow:var(--pop)}
+.cta_logo{display:inline-flex;align-items:center;gap:11px;margin-bottom:24px;font-family:var(--display);font-size:24px;color:var(--fg-strong);letter-spacing:-.02em}
+.cta_logo .mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-family:var(--body);font-weight:700;font-size:16px}
+.cta_inner h2{font-size:clamp(30px,4.6vw,60px)}
+.cta_inner p{margin:18px auto 0;max-width:500px;font-size:16px;color:var(--fg-muted)}
+.cta_actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px}
+
+/* ---------- Footer ---------- */
+.footer{border-top:1px solid var(--hairline-2);padding:56px 0 28px}
+.footer_grid{display:grid;gap:32px;grid-template-columns:1fr}
+@media(min-width:760px){.footer_grid{grid-template-columns:2fr 1fr 1fr 1fr}}
+.footer_brand p{margin-top:14px;font-size:13px;color:var(--fg-muted);max-width:300px;line-height:1.6}
+.footer_col h4{font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-subtle);margin-bottom:14px}
+.footer_col ul{display:flex;flex-direction:column;gap:9px}
+.footer_col a{font-size:13px;color:var(--fg-muted);transition:color .18s var(--ease)}
+.footer_col a:hover{color:var(--accent)}
+.footer_bottom{margin-top:44px;padding-top:22px;border-top:1px solid var(--hairline-2);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:12px;color:var(--fg-subtle)}
+
+/* ---------- Reveal ---------- */
+.will-reveal{opacity:0;transform:translateY(22px)}
+.will-reveal.is-visible{opacity:1;transform:none;transition:opacity .7s var(--ease),transform .7s var(--ease)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .will-reveal{opacity:1!important;transform:none!important}
+  #loader{display:none!important}
+  body.is-loading{overflow:auto!important}
+}
+
+img.mark.mark{object-fit:contain;background:none;border-radius:0;display:block;flex-shrink:0}
+.editor_preview_img{overflow:hidden;border-radius:12px}.editor_preview_img img{width:100%;height:100%;object-fit:cover}.pub_image{overflow:hidden}.pub_image img{width:100%;height:100%;object-fit:cover;border-radius:inherit}.gallery_card > .gallery_image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;transition:transform .6s var(--ease)}
+.gallery_card::before{z-index:1;pointer-events:none}
+.gallery_card > span{z-index:2}
+.gallery_card:hover > .gallery_image{transform:scale(1.04)}
+
+#visuals-flex-carousel{width:100%;height:510px;position:relative;overflow:hidden;border-radius:18px}
+#hero-card-swap{min-width:0;width:100%;display:grid;align-items:center}
+/* Connected channels */
+.integrations{padding:clamp(72px,9vw,128px) 0;background:radial-gradient(ellipse at 50% 100%,rgba(74,21,163,.16),transparent 65%),#0b0b13}
+.integrations .head{max-width:780px;margin-bottom:clamp(36px,5vw,64px)}
+.integrations .head h2{font-size:clamp(36px,5vw,66px)}
+.integrations .head p{font-size:clamp(16px,1.6vw,19px)}
+.integrations .platforms{max-width:1100px;gap:18px}
+.integrations .platform{--channel:24,119,242;align-items:flex-start;justify-content:flex-end;min-height:230px;padding:24px;gap:6px;overflow:hidden;border-radius:22px;border:1px solid rgba(var(--channel),.28);background:radial-gradient(ellipse at 15% 5%,rgba(var(--channel),.25),transparent 68%),linear-gradient(150deg,#201b2d,#13131c);box-shadow:0 12px 26px rgba(0,0,0,.18)}
+.integrations .platform:nth-child(2){--channel:221,42,123}
+.integrations .platform:nth-child(3){--channel:10,102,194}
+.integrations .platform:nth-child(4){--channel:139,92,246}
+.integrations .platform_icon{width:62px;height:62px;border-radius:17px;margin-bottom:auto;box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.integrations .platform_icon svg{width:28px;height:28px}
+.integrations .platform_name{font-size:21px;font-weight:650;letter-spacing:-.025em}
+.integrations .platform_meta{font-size:14px;color:rgba(255,255,255,.68)}
+.integrations .platform:hover{transform:translateY(-6px);border-color:rgba(var(--channel),.7);background:radial-gradient(ellipse at 15% 5%,rgba(var(--channel),.35),transparent 68%),linear-gradient(150deg,#252036,#171521);box-shadow:0 16px 32px rgba(0,0,0,.28)}
+@media(max-width:699px){.integrations .platforms{gap:12px}.integrations .platform{min-height:175px;padding:16px;border-radius:16px}.integrations .platform_icon{width:46px;height:46px;border-radius:12px}.integrations .platform_icon svg{width:23px;height:23px}.integrations .platform_name{font-size:17px}.integrations .platform_meta{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.integrations .platform:hover{transform:none}}
+
+.folder-float-panel{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;border:1px solid rgba(139,92,246,.24);border-radius:20px;background:radial-gradient(ellipse at 50% 20%,rgba(139,92,246,.14),transparent 68%),rgba(255,255,255,.025)}
+.folder-float-panel .folder-float-selection{margin:0;color:var(--fg-muted);font-size:12px;text-align:center;max-width:36ch}
+@media(max-width:520px){.folder-float-panel{min-height:390px;padding:18px 10px}}
+/* Meet Morrow workspace overview */
+.overview{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 14% 25%,rgba(139,92,246,.12),transparent 35%),radial-gradient(ellipse at 88% 68%,rgba(0,210,200,.08),transparent 32%),linear-gradient(180deg,#0b0a12,#09090e)}
+.overview::before{position:absolute;z-index:-1;top:10%;left:-150px;width:360px;height:360px;border:1px solid rgba(139,92,246,.12);border-radius:50%;box-shadow:0 0 0 32px rgba(139,92,246,.025),0 0 0 68px rgba(139,92,246,.02);content:"";pointer-events:none}
+.overview .head{max-width:760px;margin-bottom:46px}
+.overview .head .eyebrow{color:#d4c2f2}
+.overview .head h2{font-size:clamp(34px,4.6vw,58px);line-height:1.08}
+.overview .head p{max-width:650px;margin-inline:auto;color:rgba(244,240,250,.72)}
+.overview_dash{position:relative;isolation:isolate;max-width:1080px;padding:18px;border-radius:24px;border-color:rgba(188,160,224,.22);background:linear-gradient(145deg,rgba(32,24,45,.96),rgba(15,15,23,.98));box-shadow:0 28px 70px -35px rgba(0,0,0,.85),0 0 0 1px rgba(139,92,246,.06)}
+.overview_dash::before{position:absolute;inset:0 16% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(0,210,200,.72),rgba(139,92,246,.72),transparent);content:"";opacity:.65;transform:scaleX(.55);transform-origin:center;transition:transform .8s cubic-bezier(.22,.61,.36,1)}
+.overview_dash.is-visible::before{transform:scaleX(1)}
+.overview_dash_top{position:relative;z-index:1;gap:8px;padding:2px 4px 15px}
+.overview_dash_url{height:30px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.045);color:rgba(235,228,245,.64);font-size:11px;letter-spacing:.02em}
+.overview_dash_body{position:relative;z-index:1;gap:14px}
+.overview_panel{padding:20px;border-radius:17px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.08)}
+.overview_panel h4{color:#c4b4d8;letter-spacing:.14em}
+.overview_features{gap:10px}
+.overview_feature{min-height:74px;align-items:center;padding:13px;border-radius:13px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.065);transition:transform .24s ease,border-color .24s ease,background .24s ease,box-shadow .24s ease}
+.overview_feature:hover{transform:translateY(-3px);border-color:rgba(139,92,246,.44);background:rgba(139,92,246,.08);box-shadow:0 10px 22px rgba(0,0,0,.18)}
+.overview_feature_icon{width:34px;height:34px;border:1px solid rgba(255,255,255,.12);box-shadow:0 5px 14px rgba(0,0,0,.18);font-size:15px}
+.overview_feature_name{font-size:13px;color:#fff}
+.overview_feature_desc{font-size:11px;color:rgba(230,222,241,.62)}
+.overview_stat{justify-content:center;gap:0;padding:12px 18px;border-radius:17px;border-color:rgba(172,142,215,.2);background:radial-gradient(ellipse at 85% 0%,rgba(0,210,200,.10),transparent 48%),linear-gradient(155deg,rgba(76,48,108,.55),rgba(32,26,44,.88))}
+.overview_stat>div{position:relative;padding:15px 2px}
+.overview_stat>div+div{border-top:1px solid rgba(255,255,255,.09)}
+.overview_stat_val{font-size:clamp(30px,3.4vw,40px);letter-spacing:-.045em}
+.overview_stat_lbl{margin-top:5px;color:rgba(230,222,241,.68);font-size:12px}
+.overview_dash.is-visible .overview_feature{animation:overview-feature-in .55s cubic-bezier(.22,.61,.36,1) both}
+.overview_dash.is-visible .overview_feature:nth-child(2){animation-delay:70ms}
+.overview_dash.is-visible .overview_feature:nth-child(3){animation-delay:140ms}
+.overview_dash.is-visible .overview_feature:nth-child(4){animation-delay:210ms}
+.overview_dash.is-visible .overview_feature:nth-child(5){animation-delay:280ms}
+.overview_dash.is-visible .overview_feature:nth-child(6){animation-delay:350ms}
+.overview_dash.is-visible .overview_stat{animation:overview-stat-in .75s cubic-bezier(.22,.61,.36,1) 120ms both}
+@keyframes overview-feature-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes overview-stat-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:600px){.overview_dash{padding:12px;border-radius:18px}.overview_panel{padding:14px}.overview_features{grid-template-columns:1fr}.overview_feature{min-height:66px}.overview_stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}.overview_stat>div{padding:9px 5px}.overview_stat>div+div{border-top:0;border-left:1px solid rgba(255,255,255,.09);padding-left:12px}.overview_stat_val{font-size:25px}.overview_stat_lbl{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.overview_dash.is-visible .overview_feature,.overview_dash.is-visible .overview_stat{animation:none}.overview_feature:hover{transform:none}}
+
+#intro-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#34234a 0%,#211430 52%,#120b1d 100%);color:#fff;opacity:1}
+#intro-lockup{position:relative;display:flex;align-items:center;gap:20px;color:#fff;font-family:var(--body);font-size:clamp(38px,6vw,64px);font-weight:650;letter-spacing:-.055em;transform-origin:top left;will-change:transform}
+#intro-lockup img{display:block;width:clamp(70px,10vw,104px);height:clamp(70px,10vw,104px);object-fit:contain;flex:none;will-change:transform}
+#intro-screen::before,#intro-screen::after{position:absolute;content:"";width:min(48vw,420px);aspect-ratio:1;border:1px solid rgba(255,255,255,.08);border-radius:50%;pointer-events:none}
+#intro-screen::after{width:min(36vw,320px);border-color:rgba(0,210,200,.17)}
+body.has-intro{overflow:hidden}
+body.has-intro .nav{opacity:0!important}
+@media(max-width:600px){#intro-lockup{gap:12px;font-size:clamp(34px,10vw,48px)}#intro-lockup img{width:70px;height:70px}}
+@media(prefers-reduced-motion:reduce){#intro-screen{display:none!important}body.has-intro{overflow:auto}body.has-intro .nav{opacity:1!important}}
+.cta{position:relative;isolation:isolate;min-height:68vh;display:grid;align-items:center;overflow:hidden;padding:clamp(54px,7vw,96px) 0;background:radial-gradient(ellipse at 50% 8%,rgba(139,92,246,.22),transparent 52%),radial-gradient(ellipse at 15% 95%,rgba(0,210,200,.10),transparent 40%),linear-gradient(145deg,#1b1029,#100b18 70%)}
+.cta::before{position:absolute;z-index:-1;inset:0;display:grid;place-items:center;content:"MORROW";color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.055);font-family:var(--body);font-size:clamp(86px,18vw,250px);font-weight:750;letter-spacing:-.08em;white-space:nowrap;pointer-events:none}
+.cta_inner{width:min(100%,1100px);min-height:460px;margin-inline:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:clamp(30px,4.5vw,60px) 24px;text-align:center;border:1px solid rgba(255,255,255,.12);border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:0 28px 80px -46px rgba(0,0,0,.9);backdrop-filter:blur(12px)}
+.cta_logo{gap:10px;margin-bottom:24px;color:#fff;font-size:17px;letter-spacing:.02em}
+.cta_logo .mark{width:30px;height:30px}
+.cta_inner h2{max-width:1000px;margin:0;color:#fff;font-family:var(--body);font-size:clamp(40px,6.6vw,82px);font-weight:720;letter-spacing:-.075em;line-height:.95}
+.cta_headline-line{display:block}
+.cta-changing-word{display:inline-block;min-width:4.8ch;color:#ff9d42;font-family:var(--display);font-size:1.08em;font-style:italic;font-weight:500;letter-spacing:-.065em;line-height:1.05;transition:opacity .24s ease,transform .24s ease,filter .24s ease}
+.cta-changing-word.is-changing{opacity:0;transform:translateY(12px);filter:blur(3px)}
+.cta_inner p{max-width:520px;margin:22px auto 0;color:rgba(247,242,252,.72);font-size:clamp(15px,1.6vw,19px);line-height:1.55}
+.cta_actions{gap:12px;margin-top:32px}
+.cta_actions .btn--yellow{background:#f4c93d;color:#281b37;box-shadow:0 8px 24px rgba(244,201,61,.18)}
+.cta_actions .btn--ghost{background:rgba(255,255,255,.045);color:#fff;border-color:rgba(255,255,255,.35)}
+.cta_actions .btn--ghost:hover{background:rgba(255,255,255,.1)}
+.cta-ready{display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;color:#d6c3f1;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.cta-ready::before{width:7px;height:7px;border-radius:50%;background:#00d2c8;box-shadow:0 0 12px rgba(0,210,200,.8);content:""}
+.cta-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:620px){.cta{min-height:62vh;padding:42px 0}.cta_inner{min-height:390px;padding:30px 18px;border-radius:22px}.cta_inner h2{font-size:clamp(38px,9vw,56px)}.cta::before{font-size:28vw}.cta_actions{width:100%;flex-direction:column}.cta_actions .btn{width:min(100%,280px)}}
+@media(prefers-reduced-motion:reduce){.cta-changing-word{transition:none}}
+
+/* ---------- Shared landing page design system ---------- */
+:root{
+  --accent:#00D2C8;
+  --accent-2:#8B5CF6;
+  --purple-deep:#4A15A3;
+  --yellow:#FACC15;
+  --fg-muted:rgba(244,246,248,.70);
+  --fg-subtle:rgba(244,246,248,.48);
+  --hairline:rgba(244,246,248,.12);
+  --hairline-2:rgba(244,246,248,.075);
+}
+body{font-family:var(--body);font-size:15px;line-height:1.6}
+.section .head{max-width:720px;margin-bottom:clamp(36px,5vw,56px)}
+.section .head h2,.split_copy h2{font-family:var(--display);font-size:clamp(32px,4.2vw,50px);font-weight:500;line-height:1.08;letter-spacing:-.035em}
+.section .head p,.split_copy>p{font-family:var(--body);font-size:clamp(15px,1.35vw,17px);line-height:1.65;color:var(--fg-muted)}
+.section .eyebrow{font-size:11px;font-weight:650;letter-spacing:.14em;color:var(--fg-subtle)}
+.problem_card h3,.audience_card h3,.step h3,.strategy h3{font-family:var(--body);font-size:18px;font-weight:600;line-height:1.3;letter-spacing:-.02em}
+.problem_card p,.audience_card p,.insight_card p,.step p,.strategy_item{font-family:var(--body);font-size:14px;line-height:1.6;color:var(--fg-muted)}
+.insight_card h4{font-family:var(--body);font-size:16px;font-weight:600;line-height:1.35;letter-spacing:-.015em}
+.analytics_chart_head h3{font-family:var(--body);font-size:16px;font-weight:600;letter-spacing:-.015em}
+/* Keep section accents within Morrow's teal, violet, and warm yellow palette. */
+.problem_card:nth-child(3n + 1) .problem_icon,.insight_card:nth-child(4n + 1) .insight_card_icon,.audience_card:nth-child(4n + 1) .audience_icon,.overview_feature:nth-child(3n + 1) .overview_feature_icon{background:var(--accent-2)!important;color:#fff!important}
+.problem_card:nth-child(3n + 2) .problem_icon,.insight_card:nth-child(4n + 2) .insight_card_icon,.audience_card:nth-child(4n + 2) .audience_icon,.overview_feature:nth-child(3n + 2) .overview_feature_icon{background:var(--accent)!important;color:#062522!important}
+.problem_card:nth-child(3n) .problem_icon,.insight_card:nth-child(4n + 3) .insight_card_icon,.audience_card:nth-child(4n + 3) .audience_icon,.overview_feature:nth-child(3n) .overview_feature_icon{background:var(--yellow)!important;color:#2B2110!important}
+.insight_card:nth-child(4n) .insight_card_icon,.audience_card:nth-child(4n) .audience_icon{background:var(--purple-deep)!important;color:#fff!important}
+.analytics_ring:nth-child(3) .fill{stroke:var(--yellow)!important}
+@media(max-width:700px){
+ .section{padding:clamp(64px,13vw,88px) 0}
+ .section .head{margin-bottom:34px}
+ .section .head h2,.split_copy h2{font-size:clamp(30px,8vw,40px)}
+ .section .head p,.split_copy>p{font-size:15px}
+ .problem_card p,.audience_card p,.insight_card p,.step p,.strategy_item{font-size:14px}
+}
+
+/* Intro palette carried through the full page */
+:root{
+  --bg:#100b18;
+  --bg-2:#120b1d;
+  --surface:#1b1029;
+  --surface-2:#211430;
+  --card:#1b1029;
+  --purple-deep:#34234a;
+}
+body{background:var(--bg)}
+.hero{background:linear-gradient(155deg,#09070f 0%,#100b18 68%,#120b1d 100%)}
+.hero::before{background:radial-gradient(48% 56% at 30% 18%,rgba(139,92,246,.10),transparent 72%),radial-gradient(36% 42% at 82% 8%,rgba(0,210,200,.045),transparent 72%)}
+/* Gentle plum light keeps the sections connected without turning the page purple-bright. */
+.section,.integrations{background-image:radial-gradient(ellipse at 50% 0%,rgba(52,35,74,.14),transparent 62%)}
+.platform,.problem_card,.overview_panel,.insight_card,.audience_card,.analytics_chart_card,.analytics_metric,.faq_item{
+  background-color:rgba(33,20,48,.42);
+  border-color:rgba(255,255,255,.11);
+}
+.strategy{background:linear-gradient(155deg,rgba(52,35,74,.86),rgba(27,16,41,.92));border-color:rgba(139,92,246,.24)}
+
+/* Instagram-inspired conversation preview */
+.responder_post{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);max-width:900px;margin:0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.13);border-radius:24px;background:linear-gradient(145deg,rgba(52,35,74,.5),rgba(18,11,29,.92));box-shadow:0 28px 70px -44px rgba(0,0,0,.88)}
+.responder_media{position:relative;min-height:480px;overflow:hidden;background:#120b1d}
+.responder_media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.22,.61,.36,1)}
+.responder_post:hover .responder_media img{transform:scale(1.035)}
+.responder_media::after{position:absolute;inset:45% 0 0;content:"";background:linear-gradient(transparent,rgba(12,8,18,.64));pointer-events:none}
+.responder_media_tag{position:absolute;z-index:1;left:20px;bottom:18px;padding:7px 11px;border:1px solid rgba(255,255,255,.26);border-radius:999px;background:rgba(18,11,29,.48);color:#fff;font:600 10px var(--body);letter-spacing:.12em}
+.responder_panel{display:flex;min-width:0;flex-direction:column;padding:20px 20px 14px}
+.responder_post_head{display:flex;align-items:center;gap:10px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.responder_brand_avatar{display:grid;width:38px;height:38px;flex:none;place-items:center;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#00D2C8)}
+.responder_brand_avatar img{width:27px;height:27px;object-fit:contain}
+.responder_account{display:flex;min-width:0;flex-direction:column;gap:1px;font:12px/1.35 var(--body)}
+.responder_account strong{color:#fff;font-weight:650}.responder_account small{color:rgba(244,246,248,.5);font-size:11px}
+.responder_more{margin-left:auto;color:rgba(255,255,255,.7);letter-spacing:2px;font-size:15px}
+.responder_post_tools{display:flex;align-items:center;justify-content:space-between;padding:15px 0 8px;color:#fff}
+.responder_post_actions{display:flex;align-items:center;gap:16px}
+.responder_post_tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.responder_post_tools .responder_bookmark{width:20px;height:22px}
+.responder_likes,.responder_caption{font:12px/1.55 var(--body);color:rgba(244,246,248,.78)}
+.responder_likes strong,.responder_caption strong{color:#fff;font-weight:650}
+.responder_caption{margin-top:7px}
+.responder_comments_head{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding:12px 0 10px;border-top:1px solid rgba(255,255,255,.1);color:rgba(244,246,248,.78);font:600 11px var(--body)}
+.responder_comments_head span+span{color:#c7b3f5;font-size:9px;letter-spacing:.12em}
+.responder_flow{max-width:none;margin:0;gap:16px}
+.responder_flow .msg{gap:9px;padding:0;border:0;border-radius:0;background:transparent;transform:translateY(10px)}
+.responder_flow .msg_avatar{width:28px;height:28px;font-size:10px}
+.responder_comment{min-width:0;flex:1}
+.responder_flow .msg_text{margin:0;color:rgba(244,246,248,.82);font-size:12px;line-height:1.55}
+.responder_flow .msg_text strong{margin-right:4px;color:#fff;font-weight:650}
+.responder_comment_meta{display:block;margin-top:5px;color:rgba(244,246,248,.42);font:10px var(--body)}
+.responder_flow .msg--rule{margin-left:37px;padding:9px 10px;border:1px solid rgba(139,92,246,.24);border-radius:12px;background:rgba(139,92,246,.08)}
+.responder_flow .msg--rule .msg_avatar{width:24px;height:24px}
+.responder_flow .msg--rule .msg_name{color:#ddd0f6;font-size:11px}
+.responder_flow .msg--rule .msg_tag{margin-top:5px;padding:3px 7px;background:rgba(139,92,246,.16);color:#c7b3f5;font-size:9px}
+.responder_flow .msg--reply{margin-left:37px;padding:10px;border-left:2px solid var(--accent);border-radius:0 12px 12px 0;background:rgba(0,210,200,.055)}
+.responder_flow .msg--reply .msg_avatar{width:24px;height:24px;color:#062522}
+.responder_flow .msg--reply .msg_text{color:rgba(244,246,248,.88)}
+.responder_flow .msg--reply .responder_comment_meta{color:#8adbd4}
+.responder_comment_input{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);color:rgba(244,246,248,.4);font:11px var(--body)}
+.responder_comment_input span:first-child{color:#c7b3f5;font-size:17px}.responder_comment_input strong{margin-left:auto;color:#73d9d1;font-size:11px;font-weight:600}
+@media(max-width:740px){.responder_post{grid-template-columns:1fr;max-width:520px}.responder_media{min-height:0;aspect-ratio:1.08}.responder_panel{padding:16px}.responder_comments_head{margin-top:16px}}
+@media(max-width:420px){.responder_post{border-radius:18px}.responder_panel{padding:14px}.responder_media{aspect-ratio:1}.responder_post_actions{gap:13px}}
+@media(prefers-reduced-motion:reduce){.responder_media img{transition:none}}
+
+/* Light dashboard-style comments panel with two clear conversation entries */
+.responder_post{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);max-width:1020px;border-color:rgba(255,255,255,.16);background:#fff;box-shadow:0 30px 80px -48px rgba(7,5,16,.76)}
+.responder_media{min-height:560px}
+.responder_panel{padding:24px 26px 18px;background:#fff;color:#201735}
+.responder_post_head{border-bottom-color:#ece9f2}
+.responder_brand_avatar{background:linear-gradient(135deg,#8B5CF6,#00D2C8)}
+.responder_account strong{color:#211735}.responder_account small{color:#777184}
+.responder_more{color:#665f75}
+.responder_post_tools{color:#3c334d}
+.responder_likes,.responder_caption{color:#514b60}
+.responder_likes strong,.responder_caption strong{color:#211735}
+.responder_comments_head{border-top-color:#ece9f2;color:#3e3650}
+.responder_comments_head span+span{color:#6542b8}
+.responder_flow{gap:22px}
+.responder_flow .msg_text{color:#514b60}
+.responder_flow .msg_text strong{color:#211735}
+.responder_comment_meta{color:#817b8c}
+.responder_flow .msg--reply{border-left-color:#00a99f;background:#eefaf8}
+.responder_flow .msg--reply .msg_avatar{background:#00d2c8!important;color:#073a35}
+.responder_flow .msg--reply .msg_text{color:#3f4b49}
+.responder_flow .msg--reply .msg_text strong{color:#1d302e}
+.responder_flow .msg--reply .responder_comment_meta{color:#168178}
+.responder_comment_input{border-top-color:#ece9f2;color:#817b8c}
+@media(max-width:740px){.responder_post{grid-template-columns:1fr;max-width:580px}.responder_media{min-height:0;aspect-ratio:1.08}.responder_panel{padding:18px}.responder_comments_head{margin-top:16px}}
+@media(max-width:420px){.responder_post{border-radius:18px}.responder_panel{padding:15px}.responder_media{aspect-ratio:1}.responder_flow{gap:18px}}
+
+/* Light closing call-to-action card */
+.cta_inner{border-color:rgba(255,255,255,.58);background:linear-gradient(145deg,#f5eddf 0%,#eee2cf 100%);box-shadow:0 28px 80px -46px rgba(0,0,0,.62),0 0 0 1px rgba(139,92,246,.08);backdrop-filter:blur(12px)}
+.cta_logo{color:#211735}
+.cta_inner h2{color:#211735}
+.cta-changing-word{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#34234A;-webkit-text-fill-color:#34234A}
+.cta_inner p{color:#625449}
+.cta-ready{color:#66547f}
+.cta-ready::before{box-shadow:0 0 10px rgba(0,210,200,.5)}
+.cta_actions .btn--yellow{background:#edc531;color:#241832;box-shadow:0 8px 22px rgba(195,151,18,.22)}
+.cta_actions .btn--ghost{background:rgba(255,255,255,.58);color:#35254d;border-color:rgba(74,21,163,.23)}
+.cta_actions .btn--ghost:hover{background:#fff;border-color:rgba(74,21,163,.4)}
+.responder_media{min-height:640px}
+@media(max-width:740px){.responder_media{min-height:0}}
+
+/* Carousel-only Image Studio section with clear heading separation */
+#image-studio .head{position:relative;z-index:1;max-width:760px;margin:0 auto 42px;text-align:center}
+#image-studio .head h2{line-height:1.12;text-wrap:balance}
+#image-studio .head p{max-width:620px;margin:16px auto 0;line-height:1.65}
+#image-studio #visuals-flex-carousel{width:100%;height:510px;margin-top:0;overflow:hidden;border-radius:18px}
+#image-studio #visuals-flex-carousel>div{height:510px!important}
+@media(max-width:700px){#image-studio .head{margin-bottom:30px}#image-studio .head h2{font-size:clamp(29px,7vw,38px)}#image-studio .head p{font-size:15px}#image-studio #visuals-flex-carousel,#image-studio #visuals-flex-carousel>div{height:390px!important}}
+/* Keep the opening headline clear and comfortably spaced at every width */
+.hero_copy{min-width:0}
+.hero h1{max-width:12ch;line-height:1.08;text-wrap:balance;overflow-wrap:normal}
+.hero_sub{line-height:1.4}
+@media(max-width:600px){.hero h1{max-width:11ch;font-size:clamp(38px,10vw,58px);line-height:1.08}.hero_desc{max-width:44ch;line-height:1.6}}
+/* Match the app's dashboard/login typography across landing sections, while preserving the hero's current fonts. */
+:root{--display:'Plus Jakarta Sans','Inter',sans-serif;--body:'Plus Jakarta Sans','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
+.hero,.hero *{font-family:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
+.hero h1{font-family:'Fraunces',Georgia,serif}
+
+/* Refined workspace preview: quiet chrome, clear hierarchy, useful product details */
+.overview_dash{max-width:1080px;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:20px;background:#f4f1eb;box-shadow:0 28px 72px -48px rgba(0,0,0,.82)}
+.overview_dash::before{display:none}
+.overview_dash_top{gap:10px;padding:2px 4px 13px;border-bottom:1px solid #e5dfd5}
+.overview_brand_mark{width:25px;height:25px;object-fit:contain}
+.overview_brand_name{color:#241a31;font:650 12px var(--body);white-space:nowrap}
+.overview_dash_url{height:29px;margin-left:8px;padding-inline:12px;border:1px solid #e4ded4;border-radius:8px;background:#fff;color:#77717b;font:10px var(--body)}
+.overview_preview_tag{padding:6px 9px;border-radius:7px;background:#eee9f4;color:#57406f;font:600 9px var(--body);white-space:nowrap}
+.overview_dash_body{grid-template-columns:1fr;gap:12px;padding-top:12px}
+.overview_panel{padding:18px;border:1px solid #e6e1d9;border-radius:14px;background:#fbfaf7}
+.overview_panel h4{margin-bottom:13px;color:#6d6572;font:650 10px var(--body);letter-spacing:.11em}
+.overview_features{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.overview_feature{min-width:0;min-height:75px;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e9e5de;border-radius:11px;background:#fff;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.overview_feature:hover{transform:translateY(-2px);border-color:#d4c9df;background:#fff;box-shadow:0 8px 18px rgba(37,26,51,.07)}
+#features .overview_feature_icon{display:grid;width:31px;height:31px;flex:0 0 31px;place-items:center;border:0;border-radius:9px;background:#f0eaf5!important;color:#543675!important;box-shadow:none;font-size:14px}
+.overview_feature_icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.overview_feature>span:last-child{display:block;min-width:0;flex:1}
+.overview_feature_name{display:block;margin:1px 0 4px;color:#28212f;font:650 11px/1.35 var(--body)}
+.overview_feature_desc{display:block;margin:0;color:#77717b;font:10px/1.45 var(--body)}
+.overview_stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;border:1px solid #e6e1d9;border-radius:14px;background:#eee9e0}
+.overview_stat>div{min-width:0;padding:14px 18px}
+.overview_stat>div+div{border-top:0;border-left:1px solid #dcd5ca}
+.overview_stat_val{color:#38244d;font:650 clamp(17px,2vw,22px)/1.2 var(--body);letter-spacing:-.035em}
+.overview_stat_lbl{margin-top:4px;color:#6f6874;font:10px/1.45 var(--body)}
+.overview_dash.is-visible .overview_feature{animation:overview-feature-in .42s cubic-bezier(.22,.61,.36,1) both}
+.overview_dash.is-visible .overview_stat{animation:overview-stat-in .5s cubic-bezier(.22,.61,.36,1) 80ms both}
+@media(max-width:760px){.overview_features{grid-template-columns:repeat(2,minmax(0,1fr))}.overview_stat>div{padding:12px}}
+@media(max-width:500px){.overview_dash{padding:10px;border-radius:16px}.overview_brand_name{display:none}.overview_dash_url{margin-left:0;padding-inline:8px;font-size:9px}.overview_panel{padding:13px}.overview_features{grid-template-columns:1fr}.overview_feature{min-height:66px}.overview_stat_val{font-size:15px}.overview_stat_lbl{font-size:9px}.overview_stat>div{padding:10px 8px}}
+
+/* Richer Morrow accents and readable feature typography */
+.overview_dash{overflow:hidden;border-color:rgba(121,82,163,.24);box-shadow:0 24px 64px -44px rgba(0,0,0,.8),0 0 0 1px rgba(139,92,246,.035)}
+.overview_dash::before{display:block;inset:0 0 auto;height:2px;border-radius:20px 20px 0 0;background:linear-gradient(90deg,#00b9ad 0%,#6744a3 52%,#efc84b 100%);content:"";opacity:.88;transform:none}
+.overview_dash_top{padding-top:5px}
+.overview_preview_tag{background:#eee7f6;color:#523579;font-size:10px}
+.overview_panel h4{color:#51465d;font-size:11px;letter-spacing:.09em}
+.overview_features{gap:11px}
+.overview_feature{min-height:86px;align-items:center;gap:12px;padding:14px;border-color:#e8e3ec;background:#fff}
+.overview_feature:hover{transform:translateY(-2px);border-color:#c9b6dc;background:#fff;box-shadow:0 9px 20px rgba(54,35,77,.09)}
+#features .overview_feature_icon{width:39px;height:39px;flex-basis:39px;border-radius:11px;box-shadow:0 4px 10px rgba(36,24,52,.08);transition:transform .22s ease}
+.overview_feature:hover .overview_feature_icon{transform:scale(1.05)}
+.overview_feature_icon svg{width:19px;height:19px;stroke-width:1.85}
+#features .overview_feature:nth-child(6n + 1) .overview_feature_icon{background:#704bb4!important;color:#fff!important}
+#features .overview_feature:nth-child(6n + 2) .overview_feature_icon{background:#00b9ad!important;color:#073b37!important}
+#features .overview_feature:nth-child(6n + 3) .overview_feature_icon{background:#f2c94c!important;color:#342710!important}
+#features .overview_feature:nth-child(6n + 4) .overview_feature_icon{background:#68449e!important;color:#fff!important}
+#features .overview_feature:nth-child(6n + 5) .overview_feature_icon{background:#38877f!important;color:#fff!important}
+#features .overview_feature:nth-child(6n) .overview_feature_icon{background:#f0dfaa!important;color:#3f351f!important}
+.overview_feature_name{margin:0 0 4px;font-size:13px;line-height:1.35;letter-spacing:-.015em}
+.overview_feature_desc{font-size:11.5px;line-height:1.45;color:#68616f}
+.overview_stat{overflow:hidden;border-color:#e1d8e9;background:#eee9f3}
+.overview_stat>div{padding:16px 19px}
+.overview_stat>div:nth-child(1){background:#f1eafa}
+.overview_stat>div:nth-child(2){background:#e6f6f3}
+.overview_stat>div:nth-child(3){background:#fbf3db}
+.overview_stat>div+div{border-left-color:rgba(64,48,79,.12)}
+.overview_stat_val{font-size:clamp(20px,2.2vw,25px);font-weight:750}
+.overview_stat>div:nth-child(1) .overview_stat_val{color:#65429d}
+.overview_stat>div:nth-child(2) .overview_stat_val{color:#137f76}
+.overview_stat>div:nth-child(3) .overview_stat_val{color:#856512}
+.overview_stat_lbl{margin-top:5px;font-size:11.5px;line-height:1.45;color:#625b69}
+@media(max-width:500px){
+ .overview_feature{min-height:74px;padding:11px}
+ #features .overview_feature_icon{width:35px;height:35px;flex-basis:35px}
+ .overview_feature_name{font-size:12.5px}
+ .overview_feature_desc{font-size:11px}
+ .overview_stat>div{padding:11px 8px}
+ .overview_stat_val{font-size:16px}
+ .overview_stat_lbl{font-size:9.5px}
+}
+
+/* Keep the featured-plan badge inside the clipped pricing card. */
+#pricing .pixel-card--featured>.price_badge{position:absolute;top:8px;left:24px;z-index:4}
+</style>
+</head>
+<body class="has-intro">
+<div id="intro-screen" aria-hidden="true"><div id="intro-lockup"><img src="/logo.png" alt="" /><span>Morrow</span></div></div>
+
+<!-- ---------- NAV ---------- -->
+<header class="nav" id="nav">
+  <a href="#top" class="nav_logo"><img class="mark" src="/logo.png" alt="" /> Morrow</a>
+  <nav class="nav_links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#integrations">Integrations</a>
+    <a href="#pricing">Pricing</a>
+  </nav>
+  <div class="nav_actions">
+    <a href="/login" target="_top" class="nav_login">Log In</a>
+    <a href="/register" target="_top" class="btn btn--yellow btn--sm">Get Started</a>
+    <button class="nav_toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+<nav class="mobile_menu" id="mobileMenu">
+  <a href="#features">Features</a>
+  <a href="#how-it-works">How It Works</a>
+  <a href="#integrations">Integrations</a>
+  <a href="#pricing">Pricing</a>
+  <a href="/register" target="_top">Get Started</a>
+  <a href="/login" target="_top">Log In</a>
+</nav>
+
+<main id="top">
+
+<!-- ---------- HERO ---------- -->
+<section class="hero">
+  <div class="wrap hero_grid">
+    <div class="hero_copy">
+      <span class="eyebrow">Morrow Creative Workspace</span>
+      <h1 data-hero>The <em>Market</em> of Tomorrow</h1>
+      <p class="hero_sub" data-hero>Create. Plan. Publish. Grow.</p>
+      <p class="hero_desc" data-hero>Your social media workspace, powered by AI. Create branded content, schedule across platforms, and turn audience insights into smarter marketing decisions.</p>
+      <div class="hero_actions" data-hero>
+        <a href="/register" target="_top" class="btn btn--yellow">Get Started</a>
+        <a href="#features" class="btn btn--ghost">Explore Morrow</a>
+      </div>
+      <p class="hero_note" data-hero>Built for businesses, creators, and modern marketing teams.</p>
+    </div>
+    <div id="hero-card-swap" data-dash></div>
+  </div>
+</section>
+
+<!-- ---------- INTEGRATIONS ---------- -->
+<section class="integrations" id="integrations">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Connections</span>
+      <h2>Your channels, connected.</h2>
+      <p>Manage your social presence across the platforms your audience already uses.</p>
+    </div>
+    <div class="platforms">
+      <div class="platform will-reveal"><span class="platform_icon" style="background:#1877F2"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z"/></svg></span><span class="platform_name">Facebook</span><span class="platform_meta">Pages &amp; groups</span></div>
+      <div class="platform will-reveal"><span class="platform_icon" style="background:linear-gradient(135deg,#F58529,#DD2A7B,#8134AF)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="platform_name">Instagram</span><span class="platform_meta">Feed, reels &amp; stories</span></div>
+      <div class="platform will-reveal"><span class="platform_icon" style="background:#0A66C2"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/></svg></span><span class="platform_name">LinkedIn</span><span class="platform_meta">Profiles &amp; pages</span></div>
+      <div class="platform will-reveal"><span class="platform_icon" style="background:#000"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg></span><span class="platform_name">TikTok</span><span class="platform_meta">Short-form video</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- PROBLEM ---------- -->
+<section class="section" id="problem">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">The Challenge</span>
+      <h2>Social media management can feel like five jobs at once.</h2>
+      <p>Content ideas live in documents. Designs sit in separate tools. Schedules change. Analytics get scattered. Morrow brings these moving pieces into one workspace.</p>
+    </div>
+    <div class="problem_grid">
+      <div class="problem_card will-reveal"><span class="problem_icon" style="background:#8B5CF6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><h3>Scattered tools</h3><p>Switching between design, scheduling, and analytics slows down your workflow.</p></div>
+      <div class="problem_card will-reveal"><span class="problem_icon" style="background:#FF9D42"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><h3>Content pressure</h3><p>Creating consistent, on-brand content takes time and planning.</p></div>
+      <div class="problem_card will-reveal"><span class="problem_icon" style="background:#00D2C8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg></span><h3>Missed insights</h3><p>Important audience trends get overlooked when performance data is spread across platforms.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- OVERVIEW ---------- -->
+<section class="section overview" id="features">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Meet Morrow</span>
+      <h2>One workspace. Your entire social workflow.</h2>
+      <p>Morrow connects content creation, brand identity, scheduling, analytics, and audience engagement in one organized workspace.</p>
+    </div>
+    <div class="overview_dash will-reveal">
+      <div class="overview_dash_top"><img class="overview_brand_mark" src="/logo.png" alt="" /><span class="overview_brand_name">Morrow workspace</span><span class="overview_dash_url">app.morrow.studio / workspace</span><span class="overview_preview_tag">Product preview</span></div>
+      <div class="overview_dash_body">
+        <div class="overview_panel">
+          <h4>Everything in one workspace</h4>
+          <div class="overview_features">
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/><path d="m19 15 .7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7L19 15Z"/></svg></span><span><span class="overview_feature_name">AI Content Studio</span><span class="overview_feature_desc">Draft captions and social content</span></span></div>
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><span><span class="overview_feature_name">AI Image Studio</span><span class="overview_feature_desc">Create branded visuals</span></span></div>
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.5"/></svg></span><span><span class="overview_feature_name">Brand Kit</span><span class="overview_feature_desc">Keep your visual identity consistent</span></span></div>
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span><span class="overview_feature_name">Planner</span><span class="overview_feature_desc">Organize and schedule posts</span></span></div>
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 6-7"/></svg></span><span><span class="overview_feature_name">Analytics</span><span class="overview_feature_desc">Understand engagement and growth</span></span></div>
+            <div class="overview_feature"><span class="overview_feature_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg></span><span><span class="overview_feature_name">AI Responder</span><span class="overview_feature_desc">Manage repeat interactions</span></span></div>
+          </div>
+        </div>
+        <div class="overview_stat">
+          <div><div class="overview_stat_val">Create</div><div class="overview_stat_lbl">Turn ideas into polished content</div></div>
+          <div><div class="overview_stat_val">Plan</div><div class="overview_stat_lbl">Keep campaigns moving on time</div></div>
+          <div><div class="overview_stat_val">Grow</div><div class="overview_stat_lbl">Use insights to guide what comes next</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- CONTENT STUDIO ---------- -->
+<section class="section" id="content-studio">
+  <div class="wrap">
+    <div class="split">
+      <div class="split_copy will-reveal">
+        <span class="eyebrow">Create with Morrow</span>
+        <h2>Turn ideas into content.</h2>
+        <p>Start with a topic, shape your message, and create social captions that fit your audience and brand voice.</p>
+        <div class="points">
+          <div class="point">AI-assisted caption generation</div>
+          <div class="point">Platform-specific previews</div>
+          <div class="point">Brand voice guidance</div>
+          <div class="point">Editable drafts</div>
+          <div class="point">Content ready for scheduling</div>
+        </div>
+        <div class="split_actions"><a href="/register" target="_top" class="btn btn--accent">Explore Content Studio</a></div>
+      </div>
+      <div id="content-folder-float" class="folder-float-panel will-reveal"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- IMAGE STUDIO ---------- -->
+<section class="section image-studio" id="image-studio">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Morrow Creative Workspace</span>
+      <h2>Visuals that carry your brand.</h2>
+      <p>Create on-brand images for campaigns, product launches, and social posts with Morrow’s AI Image Studio.</p>
+    </div>
+    <div id="visuals-flex-carousel" class="visuals-flex-carousel"></div>
+  </div>
+</section><!-- ---------- BRAND KIT ---------- -->
+<section class="section" id="brand-kit">
+  <div class="wrap">
+    <div class="brandkit">
+      <div class="brandboard will-reveal">
+        <div class="brandboard_logo"><img class="mark" src="/logo.png" alt="" /><span><span class="brandboard_logo_name">Morrow</span><br><span class="brandboard_logo_tag">The Market of Tomorrow</span></span></div>
+        <div class="brandboard_sec"><h5>Brand colors</h5><div class="brandboard_swatches"><div class="brandboard_swatch" style="background:#00D2C8"><span>#00D2C8</span></div><div class="brandboard_swatch" style="background:#4A15A3"><span>#4A15A3</span></div><div class="brandboard_swatch" style="background:#200B48"><span>#200B48</span></div><div class="brandboard_swatch" style="background:#FACC15"><span>#FACC15</span></div><div class="brandboard_swatch" style="background:#8B5CF6"><span>#8B5CF6</span></div></div></div>
+        <div class="brandboard_sec"><h5>Typography</h5><div class="brandboard_type_display">Plus Jakarta Sans</div><div class="brandboard_type_body">Inter — readable, modern body copy for every post.</div></div>
+        <div class="brandboard_sec"><h5>Example graphics</h5><div class="brandboard_graphics"><div class="brandboard_graphic brandboard_graphic--1"><span>Launch post</span></div><div class="brandboard_graphic brandboard_graphic--2"><span>Story set</span></div></div></div>
+      </div>
+      <div class="brandkit_copy will-reveal">
+        <span class="eyebrow">Your Brand Identity</span>
+        <h2>Keep every post unmistakably yours.</h2>
+        <p>Bring your brand colors, visual identity, and preferred voice into your creative workflow.</p>
+        <div class="points">
+          <div class="point">Brand colors</div>
+          <div class="point">Brand profile</div>
+          <div class="point">Visual identity</div>
+          <div class="point">Consistent creative direction</div>
+          <div class="point">Apply brand guidance to generated content</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- PLANNER ---------- -->
+<section class="section" id="planner">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Plan with Clarity</span>
+      <h2>Make room for a smarter content calendar.</h2>
+      <p>Organize upcoming posts, schedule content across channels, and keep important dates visible in one calendar.</p>
+    </div>
+    <div class="calendar will-reveal">
+      <div class="calendar_head"><span class="calendar_title">December 2026</span><div class="calendar_nav"><button aria-label="Previous"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button><button aria-label="Next"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
+      <div class="calendar_grid">
+        <div class="calendar_day">Mon</div><div class="calendar_day">Tue</div><div class="calendar_day">Wed</div><div class="calendar_day">Thu</div><div class="calendar_day">Fri</div><div class="calendar_day">Sat</div><div class="calendar_day">Sun</div>
+        <div class="calendar_cell is-muted"><span class="calendar_date">30</span></div>
+        <div class="calendar_cell"><span class="calendar_date">1</span></div>
+        <div class="calendar_cell"><span class="calendar_date">2</span></div>
+        <div class="calendar_cell"><span class="calendar_date">3</span><span class="calendar_event calendar_event--turquoise">Campaign Launch</span></div>
+        <div class="calendar_cell"><span class="calendar_date">4</span></div>
+        <div class="calendar_cell"><span class="calendar_date">5</span><span class="calendar_event calendar_event--violet">Product Announcement</span></div>
+        <div class="calendar_cell"><span class="calendar_date">6</span></div>
+        <div class="calendar_cell"><span class="calendar_date">7</span></div>
+        <div class="calendar_cell"><span class="calendar_date">8</span></div>
+        <div class="calendar_cell"><span class="calendar_date">9</span><span class="calendar_event calendar_event--purple">Weekly insights</span></div>
+        <div class="calendar_cell"><span class="calendar_date">10</span></div>
+        <div class="calendar_cell"><span class="calendar_date">11</span></div>
+        <div class="calendar_cell"><span class="calendar_date">12</span><span class="calendar_event calendar_event--mint">Reel drop</span></div>
+        <div class="calendar_cell"><span class="calendar_date">13</span></div>
+        <div class="calendar_cell"><span class="calendar_date">14</span></div>
+        <div class="calendar_cell"><span class="calendar_date">15</span></div>
+        <div class="calendar_cell"><span class="calendar_date">16</span><span class="calendar_event calendar_event--yellow">Quaid-e-Azam Day</span></div>
+        <div class="calendar_cell"><span class="calendar_date">17</span></div>
+        <div class="calendar_cell"><span class="calendar_date">18</span></div>
+        <div class="calendar_cell"><span class="calendar_date">19</span></div>
+        <div class="calendar_cell"><span class="calendar_date">20</span></div>
+        <div class="calendar_cell"><span class="calendar_date">21</span></div>
+        <div class="calendar_cell"><span class="calendar_date">22</span></div>
+        <div class="calendar_cell"><span class="calendar_date">23</span></div>
+        <div class="calendar_cell"><span class="calendar_date">24</span></div>
+        <div class="calendar_cell is-today"><span class="calendar_date">25</span><span class="calendar_event calendar_event--purple">Christmas Day</span></div>
+        <div class="calendar_cell"><span class="calendar_date">26</span></div>
+        <div class="calendar_cell"><span class="calendar_date">27</span></div>
+        <div class="calendar_cell"><span class="calendar_date">28</span></div>
+        <div class="calendar_cell"><span class="calendar_date">29</span></div>
+        <div class="calendar_cell"><span class="calendar_date">30</span><span class="calendar_event calendar_event--turquoise">Year in review</span></div>
+        <div class="calendar_cell"><span class="calendar_date">31</span></div>
+        <div class="calendar_cell is-muted"><span class="calendar_date">1</span></div>
+        <div class="calendar_cell is-muted"><span class="calendar_date">2</span></div>
+        <div class="calendar_cell is-muted"><span class="calendar_date">3</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- PUBLISHING ---------- -->
+<section class="section" id="publishing">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Publish Across Channels</span>
+      <h2>Create once. Reach across platforms.</h2>
+      <p>Prepare content for your connected channels and schedule it for the right time.</p>
+    </div>
+    <div class="pub_flow">
+      <div data-pub-left>
+        <div class="pub_preview"><span class="pub_preview_icon" style="background:#1877F2">f</span><span><span class="pub_preview_name">Facebook</span><br><span class="pub_preview_meta">Scheduled · 09:00</span></span><span class="pub_preview_badge">Ready</span></div>
+        <div class="pub_preview" style="margin-top:10px"><span class="pub_preview_icon" style="background:#E4405F">IG</span><span><span class="pub_preview_name">Instagram</span><br><span class="pub_preview_meta">Scheduled · 09:00</span></span><span class="pub_preview_badge">Ready</span></div>
+      </div>
+      <div class="pub_center will-reveal">
+        <div class="pub_center_head"><span class="pub_avatar">M</span><span><span class="pub_name">Morrow Studio</span><br><span class="pub_meta">Scheduled for today, 09:00</span></span></div>
+        <div class="pub_body"><p class="pub_body_text">Meet your new summer favorites. Discover fresh colors, effortless styles, and pieces made for sunny days.</p><div class="pub_image"><img src="/summercollection.jpg" alt="Summer collection social post preview" loading="lazy" /></div></div>
+      </div>
+      <div data-pub-right>
+        <div class="pub_preview"><span class="pub_preview_icon" style="background:#0A66C2">in</span><span><span class="pub_preview_name">LinkedIn</span><br><span class="pub_preview_meta">Scheduled · 13:30</span></span><span class="pub_preview_badge">Ready</span></div>
+        <div class="pub_preview" style="margin-top:10px"><span class="pub_preview_icon" style="background:#000">TT</span><span><span class="pub_preview_name">TikTok</span><br><span class="pub_preview_meta">Scheduled · 18:00</span></span><span class="pub_preview_badge">Ready</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- ANALYTICS ---------- -->
+<section class="section" id="analytics">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Measure Performance</span>
+      <h2>Understand what moves your audience.</h2>
+      <p>Track engagement, compare connected accounts, and use performance insights to make better content decisions.</p>
+    </div>
+    <div class="analytics_grid">
+      <div class="analytics_chart_card will-reveal">
+        <div class="analytics_chart_head"><h3>Engagement trends</h3><div class="analytics_filters"><span class="analytics_filter">Week</span><span class="analytics_filter is-active">Month</span><span class="analytics_filter">All</span></div></div>
+        <div class="analytics_chart">
+          <svg viewBox="0 0 600 210" preserveAspectRatio="none">
+            <line class="grid" x1="0" y1="52" x2="600" y2="52"/>
+            <line class="grid" x1="0" y1="105" x2="600" y2="105"/>
+            <line class="grid" x1="0" y1="158" x2="600" y2="158"/>
+            <path class="line" d="M0,175 C80,165 120,132 180,124 C240,116 280,142 340,98 C400,54 460,72 520,44 C560,26 580,36 600,22"/>
+            <path class="line line-2" d="M0,192 C80,188 120,168 180,162 C240,156 280,172 340,146 C400,120 460,132 520,106 C560,88 580,98 600,84"/>
+          </svg>
+        </div>
+        <div class="analytics_legend"><span><i style="background:#00D2C8"></i>Engagement</span><span><i style="background:#8B5CF6"></i>Reach</span><span style="color:rgba(255,255,255,.35)">Preview data</span></div>
+      </div>
+      <div class="analytics_side">
+        <div class="analytics_metric will-reveal"><div class="analytics_metric_label">Followers</div><div class="analytics_metric_val">+2,480</div><div class="analytics_metric_delta">↗ 14.2% vs last month</div></div>
+        <div class="analytics_metric will-reveal"><div class="analytics_metric_label">Engagement</div><div class="analytics_metric_val">18.2k</div><div class="analytics_metric_delta">↗ 9.8% vs last month</div></div>
+        <div class="analytics_metric will-reveal"><div class="analytics_metric_label">Account performance</div><div class="analytics_rings">
+          <div class="analytics_ring"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" cx="40" cy="40" r="32" stroke="#00D2C8" data-ring="78"/></svg><div class="analytics_ring_label">Instagram</div></div>
+          <div class="analytics_ring"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" cx="40" cy="40" r="32" stroke="#8B5CF6" data-ring="64"/></svg><div class="analytics_ring_label">LinkedIn</div></div>
+          <div class="analytics_ring"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="32"/><circle class="fill" cx="40" cy="40" r="32" stroke="#36C9A0" data-ring="52"/></svg><div class="analytics_ring_label">Facebook</div></div>
+        </div></div>
+      </div>
+    </div>
+    <p class="analytics_note">Demonstration data shown for preview purposes.</p>
+  </div>
+</section>
+
+<!-- ---------- INSIGHTS ---------- -->
+<section class="section" id="insights">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Market Intelligence</span>
+      <h2>See the bigger picture.</h2>
+      <p>Explore market research and competitor insights to inform your next campaign.</p>
+    </div>
+    <div class="insights_grid">
+      <div class="insight_cards">
+        <div class="insight_card will-reveal"><span class="insight_card_icon" style="background:#4A15A3">◎</span><h4>Market research</h4><p>Understand audience preferences and category trends before you publish.</p></div>
+        <div class="insight_card will-reveal"><span class="insight_card_icon" style="background:#00D2C8">◈</span><h4>Competitor analysis</h4><p>See what’s working for others and where your brand can stand apart.</p></div>
+        <div class="insight_card will-reveal"><span class="insight_card_icon" style="background:#8B5CF6">◔</span><h4>Platform insights</h4><p>Understand which channels drive the most meaningful engagement.</p></div>
+        <div class="insight_card will-reveal"><span class="insight_card_icon" style="background:#FF9D42">✦</span><h4>Strategic recommendations</h4><p>Turn research into clear next steps for your next campaign.</p></div>
+      </div>
+      <div class="strategy will-reveal">
+        <h3>Insight summary</h3>
+        <div class="strategy_list">
+          <div class="strategy_item">Short-form video is driving the highest engagement for your audience.</div>
+          <div class="strategy_item">Carousel posts perform best on LinkedIn for your category.</div>
+          <div class="strategy_item">Weekend mornings show a consistent lift in reach.</div>
+          <div class="strategy_item">Brand color consistency improves recall across campaigns.</div>
+        </div>
+        <span class="strategy_badge">Updated weekly</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- RESPONDER ---------- -->
+<section class="section" id="responder">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Audience Engagement</span>
+      <h2>Keep conversations moving.</h2>
+      <p>Manage recurring audience interactions with configurable response rules and connected social channels.</p>
+    </div>
+    <article class="responder_post will-reveal" aria-label="Instagram post with audience comments and a suggested reply">
+      <div class="responder_media"><img src="/summercollection.jpg" alt="Summer collection campaign preview" loading="lazy" /><span class="responder_media_tag">SUMMER COLLECTION</span></div>
+      <div class="responder_panel">
+        <div class="responder_post_head"><span class="responder_brand_avatar"><img src="/logo.png" alt="" /></span><span class="responder_account"><strong>morrow.studio</strong><small>Social workspace</small></span><span class="responder_more" aria-hidden="true">•••</span></div>
+        <div class="responder_post_tools" aria-hidden="true"><div class="responder_post_actions">
+          <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></div>
+          <svg class="responder_bookmark" viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-4-6 4V4.8Z"/></svg>
+        </div>
+        <p class="responder_likes">Liked by <strong>studio.ali</strong> and <strong>2,480 others</strong></p>
+        <p class="responder_caption"><strong>morrow.studio</strong> Summer tones, made for your next favorite moment. ☀️</p>
+        <div class="responder_comments_head"><span>Comments</span><span>AI REPLY PREVIEW</span></div>
+        <div class="responder_flow">
+          <div class="msg" data-msg><span class="msg_avatar" style="background:#8B5CF6">A</span><div class="responder_comment"><div class="msg_text"><strong>alex.creates</strong> This color palette is beautiful! Do you ship internationally?</div><span class="responder_comment_meta">2h · Reply · Like</span></div></div>
+          <div class="msg msg--reply" data-msg><span class="msg_avatar" style="background:#00D2C8">M</span><div class="responder_comment"><div class="msg_text"><strong>morrow.studio</strong> Yes, we ship worldwide. You can find all the details through the link in our bio.</div><span class="responder_comment_meta">Morrow AI · Suggested reply</span></div></div>
+          <div class="msg" data-msg><span class="msg_avatar" style="background:#8B5CF6">S</span><div class="responder_comment"><div class="msg_text"><strong>sana.khan</strong> This campaign feels so fresh! Can’t wait to see the full collection.</div><span class="responder_comment_meta">1h · Reply · Like</span></div></div>
+          <div class="msg" data-msg><span class="msg_avatar" style="background:#34234A">H</span><div class="responder_comment"><div class="msg_text"><strong>hina.styles</strong> The colors are everything 💜</div><span class="responder_comment_meta">38m · Reply · Like</span></div></div>
+        </div>
+        <div class="responder_comment_input"><span>☺</span><span>Add a comment…</span><strong>Post</strong></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ---------- HOW IT WORKS ---------- -->
+<section class="section" id="how-it-works">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">How It Works</span>
+      <h2>From idea to insight in four steps.</h2>
+    </div>
+    <div class="steps" id="steps">
+      <div class="steps_progress" id="stepsProgress"></div>
+      <div class="step will-reveal"><div class="step_num">01</div><h3>Set up your workspace</h3><p>Add your business details and brand identity.</p></div>
+      <div class="step will-reveal"><div class="step_num">02</div><h3>Create your content</h3><p>Use Morrow’s creative tools to prepare captions and visuals.</p></div>
+      <div class="step will-reveal"><div class="step_num">03</div><h3>Plan and publish</h3><p>Choose channels and schedule your posts.</p></div>
+      <div class="step will-reveal"><div class="step_num">04</div><h3>Review performance</h3><p>Explore engagement and use insights to improve your next campaign.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- AUDIENCE ---------- -->
+<section class="section" id="about">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Who it’s for</span>
+      <h2>Made for the way you work.</h2>
+    </div>
+    <div class="audience_grid">
+      <div class="audience_card will-reveal"><span class="audience_icon" style="background:#00D2C8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span><h3>For small businesses</h3><p>Keep your brand active with a manageable content workflow.</p></div>
+      <div class="audience_card will-reveal"><span class="audience_icon" style="background:#8B5CF6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><h3>For creators</h3><p>Develop ideas, visuals, and captions in one workspace.</p></div>
+      <div class="audience_card will-reveal"><span class="audience_icon" style="background:#FF9D42"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><h3>For agencies</h3><p>Organize campaigns and manage multiple client workflows.</p></div>
+      <div class="audience_card will-reveal"><span class="audience_icon" style="background:#4A15A3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h3>For marketing teams</h3><p>Bring planning, publishing, and performance into a shared process.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- PRICING (PixelCard) ---------- -->
+<section class="section" id="pricing">
+  <div class="wrap">
+    <div class="head will-reveal">
+      <span class="eyebrow">Morrow Plans</span>
+      <h2>Choose your workspace.</h2>
+      <p>Explore plans designed for different stages of your social media workflow.</p>
+    </div>
+    <div class="pricing_grid">
+
+      <div class="pixel-card will-reveal"
+           data-pixel-colors="#00D2C8,#8B5CF6,#FACC15"
+           data-pixel-glow="#00D2C8"
+           data-pixel-gap="5"
+           data-pixel-size="2"
+           data-pixel-speed="30"
+           data-pixel-shape="square"
+           data-pixel-trigger="hover"
+           data-pixel-origin="pointer"
+           data-pixel-radius="20"
+           data-pixel-opacity="0.85"
+           data-pixel-fade="0.55">
+        <canvas class="pixel-card-canvas" aria-hidden="true"></canvas>
+        <div class="price">
+          <div class="price_name">Starter</div>
+          <div class="price_price"><span class="price_amount">PKR 1,500</span><span class="price_period">/ month</span></div>
+          <div class="price_credits">50 credits</div>
+          <p class="price_desc">A focused starting point for getting your content workflow into one place.</p>
+          <ul class="price_features"><li>AI content creation</li><li>Calendar and scheduling</li><li>Social previews</li><li>Standard processing</li></ul>
+          <a href="https://www.kelviq.com/buy/e80602ab-60b5-49b2-91ab-c75fd895363f/?enabled=agency%2Cpremium%2Cstarter&plan_identifier=agency&charge_period=MONTHLY" target="_top" class="btn btn--ghost">Choose Starter</a>
+        </div>
+      </div>
+
+      <div class="pixel-card pixel-card--featured will-reveal"
+           data-pixel-colors="#00D2C8,#FACC15,#8B5CF6"
+           data-pixel-glow="#00D2C8"
+           data-pixel-gap="4"
+           data-pixel-size="2.2"
+           data-pixel-speed="40"
+           data-pixel-shape="square"
+           data-pixel-trigger="hover"
+           data-pixel-origin="pointer"
+           data-pixel-radius="20"
+           data-pixel-opacity="0.95"
+           data-pixel-fade="0.5">
+        <span class="price_badge">Most popular</span>
+        <canvas class="pixel-card-canvas" aria-hidden="true"></canvas>
+        <div class="price">
+          <div class="price_name">Plus</div>
+          <div class="price_price"><span class="price_amount">PKR 4,000</span><span class="price_period">/ month</span></div>
+          <div class="price_credits">150 credits</div>
+          <p class="price_desc">For creators and teams publishing consistently across channels.</p>
+          <ul class="price_features"><li>Everything in Starter</li><li>Brand voice</li><li>Recurring scheduling</li><li>Competitor insights</li><li>Priority processing</li></ul>
+          <a href="https://www.kelviq.com/buy/e80602ab-60b5-49b2-91ab-c75fd895363f/?enabled=agency%2Cpremium%2Cstarter&plan_identifier=agency&charge_period=MONTHLY" target="_top" class="btn btn--yellow">Choose Plus</a>
+        </div>
+      </div>
+
+      <div class="pixel-card will-reveal"
+           data-pixel-colors="#4A15A3,#00D2C8,#FACC15"
+           data-pixel-glow="#8B5CF6"
+           data-pixel-gap="5"
+           data-pixel-size="2"
+           data-pixel-speed="25"
+           data-pixel-shape="square"
+           data-pixel-trigger="hover"
+           data-pixel-origin="pointer"
+           data-pixel-radius="20"
+           data-pixel-opacity="0.85"
+           data-pixel-fade="0.55">
+        <canvas class="pixel-card-canvas" aria-hidden="true"></canvas>
+        <div class="price">
+          <div class="price_name">Enterprise</div>
+          <div class="price_price"><span class="price_amount">PKR 8,000</span><span class="price_period">/ month</span></div>
+          <div class="price_credits">500+ credits</div>
+          <p class="price_desc">For larger teams and agencies managing multiple workflows.</p>
+          <ul class="price_features"><li>Everything in Plus</li><li>Expanded credits</li><li>Team and brand workflows</li><li>Custom requirements</li><li>Account support</li></ul>
+          <a href="/about" target="_top" class="btn btn--ghost">Contact Morrow</a>
+        </div>
+      </div>
+
+    </div>
+    <p class="pricing_note will-reveal">Plan activation is handled manually by the Morrow team while automated billing is being developed.</p>
+  </div>
+</section>
+
+<!-- ---------- FAQ ---------- -->
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="head will-reveal"><span class="eyebrow">FAQ</span><h2>Questions about Morrow?</h2></div>
+    <div class="faq_list">
+      <details class="faq_item will-reveal" open><summary class="faq_summary">What is Morrow?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Morrow is an AI-powered workspace for social content creation, planning, publishing, and analytics.</div></details>
+      <details class="faq_item will-reveal"><summary class="faq_summary">Which platforms can I connect?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Morrow supports Facebook, Instagram, LinkedIn, and TikTok integrations, subject to each platform’s permissions and available features.</div></details>
+      <details class="faq_item will-reveal"><summary class="faq_summary">Can I generate images?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Yes. AI Image Studio helps you create visuals for your social content.</div></details>
+      <details class="faq_item will-reveal"><summary class="faq_summary">Can I use my brand colors?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Yes. The Brand Kit allows you to define your brand identity and colors.</div></details>
+      <details class="faq_item will-reveal"><summary class="faq_summary">Can I schedule posts?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Yes. The planner lets you prepare and schedule content for connected channels.</div></details>
+      <details class="faq_item will-reveal"><summary class="faq_summary">How do subscriptions work?<span class="faq_summary_icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary><div class="faq_content">Plans include different credit allowances. Contact the Morrow team to activate a plan while automated billing is being developed.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- FINAL CTA ---------- -->
+<section class="cta" id="get-started">
+  <div class="wrap">
+    <div class="cta_inner will-reveal">
+      <div class="cta_logo"><img class="mark" src="/logo.png" alt="" /> Morrow</div>
+      <span class="cta-ready">Ready when you are</span>
+      <h2><span class="cta_headline-line">Let's make</span><span class="cta_headline-line">your marketing</span><span class="cta-changing-word" aria-hidden="true">perform.</span><span class="cta-sr-only">Let's make your marketing perform.</span></h2>
+      <p>Bring your ideas, content, and audience together. Build campaigns that move your brand forward.</p>
+      <div class="cta_actions">
+        <a href="/register" target="_top" class="btn btn--yellow">Get Started</a>
+        <a href="/login" target="_top" class="btn btn--ghost">Log In</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ---------- FOOTER ---------- -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer_grid">
+      <div class="footer_brand">
+        <a href="#top" class="nav_logo"><img class="mark" src="/logo.png" alt="" /> Morrow</a>
+        <p>The Market of Tomorrow. From your first idea to your next insight, Morrow brings your entire social media workflow together.</p>
+      </div>
+      <div class="footer_col"><h4>Product</h4><ul><li><a href="#features">Features</a></li><li><a href="#content-studio">AI Content Studio</a></li><li><a href="#image-studio">AI Image Studio</a></li><li><a href="#planner">Planner</a></li><li><a href="#analytics">Analytics</a></li><li><a href="#pricing">Pricing</a></li></ul></div>
+      <div class="footer_col"><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#get-started">Contact</a></li></ul></div>
+      <div class="footer_col"><h4>Legal</h4><ul><li><a href="/privacy" target="_top">Privacy Policy</a></li><li><a href="/terms" target="_top">Terms of Service</a></li></ul></div>
+    </div>
+    <div class="footer_bottom"><span>© <span id="year"></span> Morrow. All rights reserved.</span><span>The Market of Tomorrow</span></div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mobile = matchMedia('(max-width: 768px)').matches;
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Anchor scroll
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var t = document.querySelector(a.getAttribute('href'));
+    if (!t) return;
+    e.preventDefault();
+    t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+
+  // Mobile menu
+  var tg = document.getElementById('navToggle'), mm = document.getElementById('mobileMenu');
+  tg.addEventListener('click', function(){
+    var o = mm.classList.toggle('is-open');
+    tg.setAttribute('aria-expanded', String(o));
+    document.body.style.overflow = o ? 'hidden' : '';
+  });
+  mm.addEventListener('click', function(e){
+    if (e.target.closest('a')) { mm.classList.remove('is-open'); document.body.style.overflow = ''; }
+  });
+
+  var hasGSAP = !!window.gsap && !!window.ScrollTrigger;
+  if (hasGSAP) gsap.registerPlugin(ScrollTrigger);
+
+  // ---------- LOADER ----------
+  function intro(done){
+    var screen=document.getElementById('intro-screen');
+    var lockup=document.getElementById('intro-lockup');
+    var mark=lockup&&lockup.querySelector('img');
+    var nav=document.getElementById('nav');
+    var navLogo=nav&&nav.querySelector('.nav_logo');
+    var finished=false;
+    function finish(){
+      if(finished)return;
+      finished=true;
+      document.body.classList.remove('has-intro');
+      if(nav)nav.style.opacity='1';
+      if(screen){
+        var fade=screen.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-out',fill:'forwards'});
+        fade.onfinish=function(){screen.remove();if(done)done();};
+      }else if(done)done();
+    }
+    if(reduce||!screen||!lockup||!navLogo){finish();return;}
+    if(mark){
+      var spin=mark.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:780,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'});
+      spin.onfinish=function(){
+        var from=lockup.getBoundingClientRect(),to=navLogo.getBoundingClientRect();
+        var scale=Math.min(to.width/from.width,to.height/from.height);
+        var dx=to.left-from.left+(to.width-from.width*scale)/2;
+        var dy=to.top-from.top+(to.height-from.height*scale)/2;
+        var fly=lockup.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'}],{duration:760,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});
+        fly.onfinish=finish;
+      };
+    }else finish();
+    setTimeout(finish,2600);
+  }
+
+  function rotateCtaWords(){
+    var word=document.querySelector('.cta-changing-word');
+    if(!word||reduce)return;
+    var words=['perform.','pay off.','convert.','connect.','grow.','resonate.'];
+    var index=0;
+    setInterval(function(){
+      word.classList.add('is-changing');
+      setTimeout(function(){
+        index=(index+1)%words.length;
+        word.textContent=words[index];
+        word.classList.remove('is-changing');
+      },240);
+    },2300);
+  }
+  // ---------- HERO ----------
+  function hero(){
+    if (!hasGSAP || reduce) return;
+    gsap.timeline({ defaults: { ease: 'power3.out' } })
+      .from('[data-hero]', { y: 28, opacity: 0, duration: .8, stagger: .09 })
+      .from('[data-dash]', { y: 50, opacity: 0, scale: .96, duration: .9 }, '-=.6');
+  }
+
+  // ---------- Reveals ----------
+  function reveals(){
+    var els = document.querySelectorAll('.will-reveal');
+    if (!hasGSAP || reduce) { els.forEach(function(e){ e.classList.add('is-visible'); }); return; }
+    els.forEach(function(el){
+      ScrollTrigger.create({ trigger: el, start: 'top 88%', once: true, onEnter: function(){ el.classList.add('is-visible'); } });
+    });
+  }
+
+  // ---------- Nav scroll state ----------
+  function navScroll(){
+    var nav = document.getElementById('nav');
+    if (hasGSAP) {
+      ScrollTrigger.create({ start: 'top -8', onUpdate: function(s){ nav.classList.toggle('is-scrolled', s.scroll() > 8); } });
+    } else {
+      addEventListener('scroll', function(){ nav.classList.toggle('is-scrolled', scrollY > 8); }, { passive: true });
+    }
+  }
+
+  // ---------- Gallery parallax ----------
+  function parallax(){
+    if (!hasGSAP || reduce || mobile) return;
+    document.querySelectorAll('[data-parallax-card]').forEach(function(el, i){
+      gsap.to(el, {
+        y: (i % 2 ? -26 : 26),
+        ease: 'none',
+        scrollTrigger: { trigger: el.closest('.gallery'), start: 'top bottom', end: 'bottom top', scrub: true }
+      });
+    });
+  }
+
+  // ---------- Calendar events ----------
+  function calendar(){
+    if (!hasGSAP || reduce) { document.querySelectorAll('.calendar_event').forEach(function(e){ e.style.opacity = 1; e.style.transform = 'none'; }); return; }
+    ScrollTrigger.create({
+      trigger: '.calendar', start: 'top 70%', once: true,
+      onEnter: function(){ gsap.to('.calendar_event', { opacity: 1, y: 0, duration: .45, stagger: .07, ease: 'power2.out', delay: .25 }); }
+    });
+  }
+
+  // ---------- Publishing flow ----------
+  function publishing(){
+    if (!hasGSAP || reduce) { document.querySelectorAll('.pub_preview').forEach(function(e){ e.style.opacity = 1; e.style.transform = 'none'; }); return; }
+    ScrollTrigger.create({
+      trigger: '.pub_flow', start: 'top 72%', once: true,
+      onEnter: function(){
+        gsap.to('[data-pub-left] .pub_preview', { opacity: 1, x: 0, duration: .55, stagger: .12, ease: 'power3.out' });
+        gsap.to('[data-pub-right] .pub_preview', { opacity: 1, x: 0, duration: .55, stagger: .12, ease: 'power3.out', delay: .18 });
+      }
+    });
+  }
+
+  // ---------- Analytics ----------
+  function analytics(){
+    var lines = document.querySelectorAll('.analytics_chart .line');
+    var rings = document.querySelectorAll('.analytics_ring .fill');
+    if (!hasGSAP || reduce) {
+      lines.forEach(function(e){ e.style.strokeDashoffset = 0; });
+      rings.forEach(function(e){ var r = +e.getAttribute('data-ring'); e.style.strokeDashoffset = 200 - 200*r/100; });
+      return;
+    }
+    ScrollTrigger.create({
+      trigger: '.analytics_grid', start: 'top 68%', once: true,
+      onEnter: function(){
+        gsap.to(lines, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.out', stagger: .18 });
+        rings.forEach(function(e){ var r = +e.getAttribute('data-ring'); gsap.to(e, { strokeDashoffset: 200 - 200*r/100, duration: 1.3, ease: 'power2.out', delay: .35 }); });
+      }
+    });
+  }
+
+  // ---------- Responder ----------
+  function responder(){
+    if (!hasGSAP || reduce) { document.querySelectorAll('[data-msg]').forEach(function(e){ e.style.opacity = 1; e.style.transform = 'none'; }); return; }
+    ScrollTrigger.create({
+      trigger: '.responder_flow', start: 'top 78%', once: true,
+      onEnter: function(){ gsap.to('[data-msg]', { opacity: 1, y: 0, duration: .55, stagger: .22, ease: 'power3.out' }); }
+    });
+  }
+
+  // ---------- Steps ----------
+  function steps(){
+    var wrap = document.getElementById('steps'), bar = document.getElementById('stepsProgress');
+    if (!wrap || !bar) return;
+    var els = wrap.querySelectorAll('.step');
+    if (hasGSAP && !reduce && !mobile) {
+      ScrollTrigger.create({
+        trigger: wrap, start: 'top 70%', end: 'bottom 60%', scrub: true,
+        onUpdate: function(s){
+          bar.style.width = (s.progress * 84) + '%';
+          var idx = Math.min(els.length - 1, Math.floor(s.progress * els.length));
+          els.forEach(function(e, i){ e.classList.toggle('is-active', i <= idx); });
+        }
+      });
+    } else { els.forEach(function(e){ e.classList.add('is-active'); }); }
+  }
+
+  // ---------- FAQ single-open ----------
+  document.querySelectorAll('.faq_item').forEach(function(it){
+    it.addEventListener('toggle', function(){
+      if (it.open) document.querySelectorAll('.faq_item').forEach(function(o){ if (o !== it) o.open = false; });
+    });
+  });
+
+  // ---------- PixelCard engine (vanilla port) ----------
+  function toList(v){
+    return (Array.isArray(v) ? v : String(v || '').split(',')).map(function(c){ return c.trim(); }).filter(Boolean);
+  }
+  var rgbCache = {};
+  function toRgb(color){
+    if (rgbCache[color]) return rgbCache[color];
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 1;
+    var ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return [255,255,255];
+    ctx.fillStyle = '#fff'; ctx.fillStyle = color;
+    ctx.fillRect(0,0,1,1);
+    var d = ctx.getImageData(0,0,1,1).data;
+    var rgb = [d[0], d[1], d[2]];
+    rgbCache[color] = rgb;
+    return rgb;
+  }
+  function clamp(v,a,b){ return Math.min(Math.max(v,a),b); }
+  function smoothstep(e0,e1,v){ var t = clamp((v-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+  function easeOutBack(t){ var c = 1.9, u = t-1; return 1 + (c+1)*u*u*u + c*u*u; }
+
+  function initPixelCard(el){
+    if (el.__pixelInit) return;
+    el.__pixelInit = true;
+    var canvas = el.querySelector('.pixel-card-canvas');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var s = {
+      colors: toList(el.dataset.pixelColors) || ['#00D2C8','#8B5CF6','#FACC15'],
+      gap: Math.max(2, +el.dataset.pixelGap || 5),
+      speed: clamp(+el.dataset.pixelSpeed || 30, 0, 100),
+      pixelSize: Math.max(.5, +el.dataset.pixelSize || 2),
+      shape: ({ square:0, circle:1, diamond:2 })[el.dataset.pixelShape] || 0,
+      origin: el.dataset.pixelOrigin === 'pointer' ? 'pointer' : 'center',
+      trigger: el.dataset.pixelTrigger || 'hover',
+      revealDuration: Math.max(50, +el.dataset.pixelReveal || 600),
+      spotlight: clamp(+el.dataset.pixelSpotlight ?? .5, 0, 1),
+      glow: clamp(+el.dataset.pixelGlow ?? .5, 0, 1),
+      glowColor: toRgb(el.dataset.pixelGlow || '#00D2C8'),
+      opacity: clamp(+el.dataset.pixelOpacity ?? 1, 0, 1),
+      fade: clamp(+el.dataset.pixelFade ?? 0, 0, 1)
+    };
+    if (!s.colors.length) s.colors = ['#00D2C8','#8B5CF6','#FACC15'];
+
+    var state = {
+      alive: true, raf: 0, last: 0, time: 0, visible: false,
+      width: 0, height: 0, ratio: 1, key: '',
+      count: 0, x: null, y: null, tint: null, size: null, phase: null, rate: null,
+      jitter: null, presence: null, delay: null, mask: null, maskKey: '',
+      active: false, changedAt: 0, originX: 0, originY: 0, maxDistance: 1,
+      pointerX: 0, pointerY: 0, spotX: 0, spotY: 0, spotVX: 0, spotVY: 0, spotPower: 0,
+      hovering: false, pulses: [], dt: 1/60, releaseAt: -1
+    };
+
+    function build(){
+      var rect = el.getBoundingClientRect();
+      var width = Math.max(1, Math.round(rect.width));
+      var height = Math.max(1, Math.round(rect.height));
+      var ratio = Math.min(window.devicePixelRatio || 1, 2);
+      var key = [width, height, ratio, s.gap, s.pixelSize, s.colors.join(',')].join('|');
+      if (key === state.key) return;
+      state.key = key;
+      state.width = width; state.height = height; state.ratio = ratio;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+
+      var cols = Math.floor((width - 1) / s.gap) + 1;
+      var rows = Math.floor((height - 1) / s.gap) + 1;
+      var offX = (width - (cols - 1) * s.gap) / 2;
+      var offY = (height - (rows - 1) * s.gap) / 2;
+      var count = cols * rows;
+      var prev = state.presence;
+      state.count = count;
+      state.x = new Float32Array(count); state.y = new Float32Array(count);
+      state.tint = new Uint8Array(count); state.size = new Float32Array(count);
+      state.phase = new Float32Array(count); state.rate = new Float32Array(count);
+      state.jitter = new Float32Array(count); state.presence = new Float32Array(count);
+      state.delay = new Float32Array(count);
+      var i = 0;
+      for (var c = 0; c < cols; c++) {
+        for (var r = 0; r < rows; r++) {
+          state.x[i] = offX + c * s.gap;
+          state.y[i] = offY + r * s.gap;
+          state.tint[i] = Math.floor(Math.random() * s.colors.length);
+          state.size[i] = s.pixelSize * (0.25 + Math.random() * 0.75);
+          state.phase[i] = Math.random() * Math.PI * 2;
+          state.rate[i] = 0.55 + Math.random() * 0.9;
+          state.jitter[i] = Math.random();
+          if (prev && prev.length) state.presence[i] = prev[Math.min(i, prev.length - 1)];
+          i++;
+        }
+      }
+      state.maxDistance = Math.hypot(width, height);
+      schedule(); wake();
+    }
+
+    function schedule(){
+      var span = s.revealDuration / 1000, far = 1;
+      for (var i = 0; i < state.count; i++) {
+        far = Math.max(far, Math.hypot(state.x[i] - state.originX, state.y[i] - state.originY));
+      }
+      state.maxDistance = far;
+      for (var j = 0; j < state.count; j++) {
+        var d = Math.hypot(state.x[j] - state.originX, state.y[j] - state.originY) / far;
+        state.delay[j] = state.active
+          ? d * span * 0.82 + state.jitter[j] * span * 0.18
+          : (1 - d) * span * 0.45 + state.jitter[j] * span * 0.1;
+      }
+    }
+
+    function setActive(v, x, y){
+      if (state.active === v) return;
+      state.active = v; state.changedAt = state.time;
+      if (v) {
+        var usePtr = s.origin === 'pointer' && x !== undefined && y !== undefined;
+        state.originX = usePtr ? x : state.width / 2;
+        state.originY = usePtr ? y : state.height / 2;
+      }
+      schedule();
+      el.toggleAttribute('data-active', v);
+      wake();
+    }
+
+    function draw(){
+      var width = state.width, height = state.height, ratio = state.ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      var maskKey = state.count + '|' + width + '|' + height + '|' + s.fade;
+      if (state.maskKey !== maskKey) {
+        state.maskKey = maskKey;
+        state.mask = new Float32Array(state.count);
+        var near = Math.min(width, height) * 0.05;
+        var far = Math.min(width, height) * 0.42;
+        for (var i = 0; i < state.count; i++) {
+          var edge = Math.min(state.x[i], width - state.x[i], state.y[i], height - state.y[i]);
+          var t = clamp((edge - near) / (far - near), 0, 1);
+          state.mask[i] = 1 - s.fade * t * t * t * (t * (t * 6 - 15) + 10);
+        }
+      }
+
+      var presenceSum = 0;
+      var elapsed = state.time - state.changedAt;
+      var appearStep = state.dt / 0.26;
+      var exitStep = state.dt / 0.22;
+      for (var k = 0; k < state.count; k++) {
+        var cur = state.presence[k];
+        var ready = elapsed >= state.delay[k] || reduce;
+        var target = state.active ? (ready ? 1 : 0) : ready ? 0 : cur;
+        if (reduce) state.presence[k] = target;
+        else if (target > cur) state.presence[k] = Math.min(1, cur + appearStep);
+        else if (target < cur) state.presence[k] = Math.max(0, cur - exitStep);
+        presenceSum += state.presence[k];
+      }
+      var presenceAvg = state.count ? presenceSum / state.count : 0;
+
+      if (s.glow > 0 && presenceAvg > 0.001) {
+        var g = s.glowColor;
+        var cx = state.spotPower > 0.01 ? state.spotX : state.originX;
+        var cy = state.spotPower > 0.01 ? state.spotY : state.originY;
+        var reach = Math.max(width, height) * 0.85;
+        var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
+        var strength = s.glow * s.opacity * 0.32 * Math.min(1, presenceAvg * 1.4);
+        grad.addColorStop(0, 'rgba(' + g[0] + ',' + g[1] + ',' + g[2] + ',' + strength + ')');
+        grad.addColorStop(0.45, 'rgba(' + g[0] + ',' + g[1] + ',' + g[2] + ',' + (strength * 0.35) + ')');
+        grad.addColorStop(1, 'rgba(' + g[0] + ',' + g[1] + ',' + g[2] + ',0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      var spotRadius = Math.min(width, height) * 0.38 + 30;
+      var spotStrength = s.spotlight * state.spotPower;
+      var pulses = state.pulses;
+      var twinkle = reduce ? 0 : smoothstep(0, 100, s.speed) > 0 ? 1 : 0;
+      var frequency = (s.speed / 35) * 1.35;
+
+      for (var color = 0; color < s.colors.length; color++) {
+        ctx.fillStyle = s.colors[color];
+        for (var n = 0; n < state.count; n++) {
+          if (state.tint[n] !== color) continue;
+          var presence = state.presence[n];
+          if (presence <= 0.002) continue;
+          var x = state.x[n], y = state.y[n];
+          var size = state.size[n];
+          var alpha = 0.5 + presence * 0.38;
+          if (twinkle) {
+            var wave = Math.sin(state.phase[n] + state.time * frequency * state.rate[n]);
+            size *= 0.62 + 0.38 * wave;
+            alpha += 0.12 * wave + (state.jitter[n] > 0.92 ? 0.35 * Math.max(0, wave) : 0);
+          }
+          size *= easeOutBack(presence);
+          var flash = presence < 1 && state.active ? Math.sin(presence * Math.PI) : 0;
+          size *= 1 + flash * 0.9;
+          alpha += flash * 0.6;
+          if (spotStrength > 0.001) {
+            var near2 = smoothstep(spotRadius, 0, Math.hypot(x - state.spotX, y - state.spotY));
+            size *= 1 + spotStrength * near2 * near2 * 2.4;
+            alpha += spotStrength * near2 * 0.45;
+          }
+          alpha = Math.min(1, alpha) * state.mask[n] * s.opacity;
+          if (alpha <= 0.004) continue;
+          for (var p = 0; p < pulses.length; p++) {
+            var pulse = pulses[p];
+            var band = (Math.hypot(x - pulse.x, y - pulse.y) - pulse.radius) / 26;
+            var pw = Math.exp(-band * band) * pulse.power;
+            size *= 1 + pw * 1.4;
+            alpha = Math.min(1, alpha + pw * 0.5);
+          }
+          if (size <= 0.05) continue;
+          ctx.globalAlpha = alpha;
+          if (s.shape === 1) {
+            ctx.beginPath();
+            ctx.arc(x, y, size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (s.shape === 2) {
+            var half = size * 0.62;
+            ctx.beginPath();
+            ctx.moveTo(x, y - half);
+            ctx.lineTo(x + half, y);
+            ctx.lineTo(x, y + half);
+            ctx.lineTo(x - half, y);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(x - size * 0.5, y - size * 0.5, size, size);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      return presenceSum;
+    }
+
+    function frame(now){
+      state.raf = 0;
+      if (!state.alive) return;
+      var dt = state.last ? Math.min(0.05, (now - state.last) / 1000) : 1 / 60;
+      state.last = now; state.dt = dt; state.time += dt;
+      build();
+
+      if (state.releaseAt >= 0 && state.time >= state.releaseAt && !state.hovering) {
+        state.releaseAt = -1;
+        setActive(false);
+      }
+
+      var want = state.hovering && !reduce ? 1 : 0;
+      state.spotPower += (want - state.spotPower) * (1 - Math.exp(-(want ? 6 : 3) * dt));
+      var stiffness = 120, damping = 2 * Math.sqrt(stiffness) * 0.9;
+      state.spotVX += (stiffness * (state.pointerX - state.spotX) - damping * state.spotVX) * dt;
+      state.spotVY += (stiffness * (state.pointerY - state.spotY) - damping * state.spotVY) * dt;
+      state.spotX += state.spotVX * dt;
+      state.spotY += state.spotVY * dt;
+
+      var pulseSpeed = state.maxDistance / Math.max(0.35, (s.revealDuration / 1000) * 0.9);
+      state.pulses = state.pulses.filter(function(p){
+        p.radius += pulseSpeed * dt;
+        p.power = Math.max(0, 1 - p.radius / (state.maxDistance + 40));
+        return p.power > 0;
+      });
+
+      var presence = draw();
+      var settling = state.active || presence > 0 || state.pulses.length > 0 ||
+        state.spotPower > 0.002 || Math.abs(state.spotVX) + Math.abs(state.spotVY) > 0.5;
+      if (settling && state.visible) state.raf = requestAnimationFrame(frame);
+      else state.last = 0;
+    }
+
+    function wake(){
+      if (!state.raf && state.alive && state.visible) state.raf = requestAnimationFrame(frame);
+    }
+    function local(e){
+      var r = el.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    }
+
+    el.addEventListener('pointerenter', function(e){
+      var xy = local(e);
+      state.hovering = e.pointerType !== 'touch';
+      state.pointerX = xy[0]; state.pointerY = xy[1];
+      if (state.spotPower < 0.01) { state.spotX = xy[0]; state.spotY = xy[1]; state.spotVX = 0; state.spotVY = 0; }
+      if (s.trigger === 'hover') { state.releaseAt = -1; setActive(true, xy[0], xy[1]); }
+      wake();
+    });
+    el.addEventListener('pointermove', function(e){
+      var xy = local(e); state.pointerX = xy[0]; state.pointerY = xy[1]; wake();
+    });
+    el.addEventListener('pointerleave', function(e){
+      state.hovering = false;
+      if (s.trigger === 'hover') {
+        if (e.pointerType === 'touch') state.releaseAt = state.time + 1.2;
+        else setActive(false);
+      }
+      wake();
+    });
+    el.addEventListener('pointerdown', function(e){
+      var xy = local(e);
+      if (s.trigger === 'click') { setActive(!state.active, xy[0], xy[1]); }
+      else if (!state.active) setActive(true, xy[0], xy[1]);
+      if (!reduce && state.active) state.pulses.push({ x: xy[0], y: xy[1], radius: 0, power: 1 });
+      wake();
+    });
+    el.addEventListener('focus', function(){ if (s.trigger === 'hover') setActive(true); });
+    el.addEventListener('blur', function(){ if (s.trigger === 'hover' && !state.hovering) setActive(false); });
+
+    var ro = new ResizeObserver(function(){ build(); wake(); });
+    ro.observe(el);
+
+    var io = new IntersectionObserver(function(entries){
+      state.visible = entries.some(function(e){ return e.isIntersecting; });
+      if (state.visible) { build(); wake(); }
+    });
+    io.observe(el);
+
+    state.pointerX = state.width / 2; state.pointerY = state.height / 2;
+    state.spotX = state.pointerX; state.spotY = state.pointerY;
+    state.originX = state.width / 2; state.originY = state.height / 2;
+    build();
+    wake();
+  }
+
+  // Boot
+  addEventListener('load', function(){
+    intro(function(){ hero(); }); rotateCtaWords(); reveals(); navScroll(); parallax(); calendar(); publishing(); analytics(); responder(); steps();
+    document.querySelectorAll('.pixel-card').forEach(initPixelCard);
+  });
+})();
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ from jose import jwt
 
 import firebase_db
 from firebase_db import FirestoreUnavailable
-from config import SECRET_KEY, ALGORITHM, TOKEN_EXPIRE_DAYS, utc_now, RESET_TOKEN_MINUTES, ADMIN_EMAIL
+from config import SECRET_KEY, ALGORITHM, TOKEN_EXPIRE_DAYS, utc_now, RESET_TOKEN_MINUTES, IS_LOCAL_APP, MORROW_ENV
 from models import UserCreate, UserLogin, TokenResponse, ForgotPasswordRequest, ResetPasswordRequest
 from security import pwd_context, verify_password, login_rate_limit, forgot_rate_limit
 
@@ -57,7 +57,7 @@ def _public(user: dict) -> dict:
         "days_remaining": sub["days_remaining"],
         "access_active": sub["access_active"],
         "free_tokens": sub["free_tokens"],
-        "is_admin": bool(user.get("is_admin")) or (user.get("email", "") or "").lower() == ADMIN_EMAIL,
+        "is_admin": bool(user.get("is_admin")),
         "profile": {
             "business_name": profile.get("business_name", ""),
             "business_type": profile.get("business_type", ""),
@@ -104,8 +104,8 @@ async def register(user: UserCreate):
         # Freemium token system: new accounts start with a free-token allowance
         # for core actions (AI content, image generation, auto-posts).
         "free_tokens": 3,
-        # Admin account (manual Pro approval) is keyed off the configured admin email.
-        "is_admin": email == ADMIN_EMAIL,
+        # Admin roles are assigned out-of-band after verifying account ownership.
+        "is_admin": False,
     }
     try:
         created = await _create_account(
@@ -123,7 +123,7 @@ async def register(user: UserCreate):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     token = create_access_token({"sub": email, "username": username})
-    return TokenResponse(access_token=token, username=username, is_admin=email == ADMIN_EMAIL)
+    return TokenResponse(access_token=token, username=username, is_admin=False)
 
 
 @firebase_db.async_transactional
@@ -178,7 +178,7 @@ async def login(user: UserLogin, request: Request, _: None = Depends(login_rate_
     db_user = await apply_dev_override(db_user)
 
     token = create_access_token({"sub": email, "username": db_user["username"]})
-    is_admin = bool(db_user.get("is_admin")) or (db_user.get("email", "") or "").lower() == ADMIN_EMAIL
+    is_admin = bool(db_user.get("is_admin"))
     return TokenResponse(access_token=token, username=db_user["username"], is_admin=is_admin)
 
 
@@ -219,7 +219,7 @@ EMAIL_ENABLED = bool(SMTP_HOST and SMTP_USER and SMTP_PASS)
 # In local/dev (FRONTEND_URL points at localhost) we surface the reset link in
 # the API response so the flow works without a configured mail server. This is
 # never exposed in production (real domains).
-DEV_MODE = "localhost" in FRONTEND_URL
+DEV_MODE = IS_LOCAL_APP and MORROW_ENV in {"development", "dev", "local"}
 
 
 def _hash_token(token: str) -> str:
