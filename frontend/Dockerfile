@@ -2,7 +2,7 @@ FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-ARG VITE_API_BASE_URL=/api
+ARG VITE_API_BASE_URL=https://p01--morrow2--n8gtz8d7sb6w.code.run/api
 ARG VITE_STRIPE_STARTER_LINK=
 ARG VITE_STRIPE_PLUS_LINK=
 ARG VITE_STRIPE_ENTERPRISE_LINK=

@@ -2376,7 +2376,7 @@ const addEn3 = {
   auth: {
     sessionExpired: 'Your session expired. Please log in again.',
     upgradeRequired: 'Your Morrow trial has ended. Upgrade to Morrow Pro to continue.',
-    backendDown: 'Morrow backend (http://localhost:8000) is not running. Start it first, then try again.',
+    backendDown: 'Morrow backend is not responding. Please try again.',
   },
   contentGenerator: {
     youWinBecause: 'You win because:',
@@ -2610,7 +2610,7 @@ const addEs3 = {
   auth: {
     sessionExpired: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
     upgradeRequired: 'Tu prueba de Morrow ha finalizado. Mejora a Morrow Pro para continuar.',
-    backendDown: 'El backend de Morrow (http://localhost:8000) no está en funcionamiento. Inícialo primero e inténtalo de nuevo.'
+    backendDown: 'El backend de Morrow no responde. Inténtalo de nuevo.'
   },
   contentGenerator: {
     youWinBecause: 'Ganas porque:',
@@ -2834,7 +2834,7 @@ const addFr3 = {
   auth: {
     sessionExpired: 'Votre session a expiré. Veuillez vous reconnecter.',
     upgradeRequired: 'Votre essai Morrow est terminé. Passez à Morrow Pro pour continuer.',
-    backendDown: 'Le backend Morrow (http://localhost:8000) n’est pas en cours d’exécution. Démarrez-le d’abord, puis réessayez.'
+    backendDown: 'Le backend Morrow ne répond pas. Veuillez réessayer.'
   },
   contentGenerator: {
     youWinBecause: 'Vous gagnez parce que :',
@@ -3058,7 +3058,7 @@ const addDe3 = {
   auth: {
     sessionExpired: 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.',
     upgradeRequired: 'Ihre Morrow-Testphase ist abgelaufen. Wechseln Sie zu Morrow Pro, um fortzufahren.',
-    backendDown: 'Das Morrow-Backend (http://localhost:8000) läuft nicht. Starten Sie es zuerst und versuchen Sie es dann erneut.'
+    backendDown: 'Das Morrow-Backend antwortet nicht. Bitte versuchen Sie es erneut.'
   },
   contentGenerator: {
     youWinBecause: 'Sie gewinnen, weil:',
@@ -3282,7 +3282,7 @@ const addAr3 = {
   auth: {
     sessionExpired: 'انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.',
     upgradeRequired: 'انتهت فترة تجربة Morrow لديك. قم بالترقية إلى Morrow Pro للمتابعة.',
-    backendDown: 'خادم Morrow (http://localhost:8000) غير قيد التشغيل. ابدأه أولًا ثم حاول مجددًا.'
+    backendDown: 'خادم Morrow لا يستجيب. يُرجى المحاولة مرة أخرى.'
   },
   contentGenerator: {
     youWinBecause: 'أنت تفوز لأن:',
@@ -3506,7 +3506,7 @@ const addUr3 = {
   auth: {
     sessionExpired: 'آپ کا سیشن ختم ہو گیا۔ براہ کرم دوبارہ لاگ ان کریں۔',
     upgradeRequired: 'آپ کا Morrow ٹرائل ختم ہو گیا ہے۔ جاری رکھنے کے لیے Morrow Pro پر اپ گریڈ کریں۔',
-    backendDown: 'Morrow بیک اینڈ (http://localhost:8000) نہیں چل رہا۔ اسے پہلے شروع کریں، پھر دوبارہ کوشش کریں۔'
+    backendDown: 'Morrow بیک اینڈ جواب نہیں دے رہا۔ دوبارہ کوشش کریں۔'
   },
   contentGenerator: {
     youWinBecause: 'آپ اس لیے جیتے ہیں:',
@@ -3730,7 +3730,7 @@ const addHi3 = {
   auth: {
     sessionExpired: 'आपका सत्र समाप्त हो गया। कृपया फिर से लॉग इन करें।',
     upgradeRequired: 'आपका Morrow ट्रायल समाप्त हो गया है। जारी रखने के लिए Morrow Pro में अपग्रेड करें।',
-    backendDown: 'Morrow बैकएंड (http://localhost:8000) चल नहीं रहा है। इसे पहले प्रारंभ करें, फिर पुनः प्रयास करें।'
+    backendDown: 'Morrow बैकएंड जवाब नहीं दे रहा है। कृपया फिर से प्रयास करें।'
   },
   contentGenerator: {
     youWinBecause: 'आप क्यों जीतते हैं:',
