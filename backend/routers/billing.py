@@ -1,59 +1,89 @@
-"""Subscription & billing endpoints for the Free-Trial / Pro paywall.
-
-Paid Pro plans are NOT purchased through an automated payment gateway. Instead,
-the upgrade flow directs users to contact the administrator (meveryx@gmail.com)
-who manually activates Pro via ``POST /api/admin/activate-user``. The simulated
-``/billing/subscribe`` endpoint is retained only as a non-UI helper.
-
-In addition, a Freemium token system is in place: standard / premium upgrades
-grant a fixed token allotment (50 / 150) that is consumed per core action, so
-API usage stays capped even after paying.
-"""
-from datetime import timedelta
+"""Billing status, manual payment submissions, and credit plan metadata."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
+from pydantic import BaseModel, Field
+import base64
+import binascii
+import mimetypes
+from pathlib import Path
+from uuid import uuid4
 
 from config import utc_now
 import firebase_db
 import limits
-from deps import get_current_user, compute_subscription, require_admin
+from deps import get_current_user, compute_subscription
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
-admin_router = APIRouter(tags=["admin"])
+payments_router = APIRouter(prefix="/api/payments", tags=["payments"])
 
 TRIAL_DAYS = 30
 
+class ManualPaymentRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=160)
+    email: str = Field(default="", max_length=320)
+    plan: str = Field(min_length=1, max_length=80)
+    amount: float = Field(gt=0)
+    payment_method: str = Field(pattern="^(easypaisa_qr|bank_transfer)$")
+    sender_account: str = Field(min_length=1, max_length=160)
+    tid: str = Field(min_length=1, max_length=160)
+    payment_date: datetime
+    receipt_data: str | None = Field(default=None, max_length=7_000_000)
+    notes: str | None = Field(default=None, max_length=2000)
+
+@payments_router.post("/submit")
+async def submit_manual_payment(payload: ManualPaymentRequest, user: dict = Depends(get_current_user)):
+    record = payload.model_dump()
+    receipt_data = record.pop("receipt_data", None)
+    receipt_url = None
+    if receipt_data:
+        try:
+            header, encoded = receipt_data.split(",", 1)
+            mime = header.removeprefix("data:").split(";", 1)[0].lower()
+            if mime not in {"image/jpeg", "image/png", "image/webp", "application/pdf"} or ";base64" not in header:
+                raise ValueError("unsupported receipt format")
+            content = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            raise HTTPException(status_code=422, detail="Receipt must be a valid JPG, PNG, WebP, or PDF file.")
+        if not content or len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Receipt must be 5 MB or smaller.")
+        suffix = mimetypes.guess_extension(mime) or ".bin"
+        upload_dir = Path(__file__).resolve().parent.parent / "static" / "uploads"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"payment-{uuid4().hex}{suffix}"
+        (upload_dir / filename).write_bytes(content)
+        receipt_url = f"/uploads/{filename}"
+    record.update({
+        "email": user.get("email", ""), "user_id": user["id"],
+        "receipt_url": receipt_url, "status": "pending", "created_at": utc_now(),
+    })
+    ref = firebase_db.payments.document()
+    await ref.set(record)
+    record["id"] = ref.id
+    record["created_at"] = record["created_at"].isoformat()
+    return {"payment": record, "message": "Payment submitted successfully! Our team will verify your transaction and activate your plan shortly."}
+
+@payments_router.get("/my")
+async def my_payments(user: dict = Depends(get_current_user)):
+    query = firebase_db.payments.where("user_id", "==", user["id"]).order_by("created_at", direction="DESCENDING")
+    records = []
+    async for snap in query.stream():
+        row = snap.to_dict() or {}
+        row["id"] = snap.id
+        if isinstance(row.get("created_at"), datetime): row["created_at"] = row["created_at"].isoformat()
+        if isinstance(row.get("payment_date"), datetime): row["payment_date"] = row["payment_date"].isoformat()
+        records.append(row)
+    return {"payments": records}
+
 # Per-plan one-time token allotment granted on a successful purchase.
 PLAN_CONFIG = {
-    "starter": {"tokens": 50, "days": 30, "price": "1,500 PKR", "price_range": "1,500 PKR"},
-    "standard": {"tokens": 50, "days": 30, "price": "1,200 PKR", "price_range": "1,000 - 1,500 PKR"},
-    "plus": {"tokens": 150, "days": 30, "price": "2,800 PKR", "price_range": "2,000 - 4,000 PKR"},
-    "premium": {"tokens": 150, "days": 30, "price": "2,800 PKR", "price_range": "2,000 - 4,000 PKR"},
-    "enterprise": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
-    "pro": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
+    "starter": {"tokens": 50, "credits": 50, "price": "1,500 PKR", "price_range": "1,500 PKR"},
+    "standard": {"tokens": 50, "credits": 50, "price": "1,500 PKR", "price_range": "1,500 PKR"},
+    "plus": {"tokens": 100, "credits": 100, "price": "4,000 PKR", "price_range": "4,000 PKR"},
+    "premium": {"tokens": 100, "credits": 100, "price": "4,000 PKR", "price_range": "4,000 PKR"},
+    "enterprise": {"tokens": 50, "credits": 50, "price": "8,000 PKR", "price_range": "8,000 PKR per account"},
+    "pro": {"tokens": 50, "credits": 50, "price": "8,000 PKR", "price_range": "8,000 PKR per account"},
 }
-
-
-class ActivateRequest(BaseModel):
-    email: EmailStr
-
-
-@firebase_db.async_transactional
-async def _apply_plan(transaction, ref, fields: dict, now, add_tokens: int = 0) -> None:
-    """Write the plan fields; quota cycles stay anchored on the first activation date."""
-    snap = await ref.get(transaction=transaction)
-    current = snap.to_dict() or {}
-    update = {**fields, "subscription_started_at": current.get("subscription_started_at") or now}
-    if add_tokens:
-        update["free_tokens"] = int(current.get("free_tokens", 0) or 0) + add_tokens
-    transaction.update(ref, update)
-
-
-async def _set_plan(user_id: str, fields: dict, now, add_tokens: int = 0) -> dict:
-    ref = firebase_db.users.document(user_id)
-    await _apply_plan(firebase_db.db.transaction(), ref, fields, now, add_tokens)
-    return await firebase_db.get(ref)
 
 
 class PaymentSuccessRequest(BaseModel):
@@ -76,35 +106,6 @@ async def billing_usage(user: dict = Depends(get_current_user)):
         "user": user.get("email"),
         "plan": user.get("plan", "free"),
         "usage": usage,
-    }
-
-
-@admin_router.post("/api/admin/activate-user")
-async def admin_activate_user(
-    payload: ActivateRequest,
-    admin: dict = Depends(require_admin),
-):
-    """Manually flip a user to Pro.
-
-    Restricted to the administrator account. Extends the user's access by a
-    full year and marks them as subscribed so the paywall clears immediately.
-    """
-    email = payload.email.strip().lower()
-    target = await firebase_db.user_by_email(email)
-    if not target:
-        raise HTTPException(status_code=404, detail="User not found.")
-
-    now = utc_now()
-    updated = await _set_plan(target["id"], {
-        "subscribed": True,
-        "plan": "pro",
-        # Long activation window; admin can re-run to extend.
-        "subscription_ends_at": now + timedelta(days=365),
-        "trial_ends_at": now + timedelta(days=365),
-    }, now)
-    return {
-        **compute_subscription(updated),
-        "message": f"{email} has been activated as Morrow Pro.",
     }
 
 
@@ -134,3 +135,4 @@ async def cancel(user: dict = Depends(get_current_user)):
     await ref.update({"subscribed": False, "plan": "free"})
     updated = await firebase_db.get(ref)
     return {**compute_subscription(updated), "message": "Pro cancelled. You keep access until your period ends."}
+

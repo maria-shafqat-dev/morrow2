@@ -9,8 +9,10 @@ function Navbar({ user, onLogout, active }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const authed = isAuthenticated();
   const { t } = useLanguage();
-  const unlimited = !!user?.is_unlimited;
-  const tokens = unlimited ? null : (user?.free_tokens ?? 0);
+  const unlimited = !!user?.feature_credits?.credit_unlimited;
+  const tokens = user?.feature_credits?.custom_limits && typeof user.feature_credits.credit_balance === 'number'
+    ? user.feature_credits.credit_balance
+    : (user?.free_tokens ?? 0);
   const badgeClass = unlimited
     ? 'token-badge'
     : tokens <= 0
@@ -44,11 +46,6 @@ function Navbar({ user, onLogout, active }) {
             <Link to="/history" className={`nav-link ${active === 'history' ? 'active' : ''}`}>
               {t('nav.history')}
             </Link>
-            {user?.is_admin && (
-              <Link to="/admin" className={`nav-link ${active === 'admin' ? 'active' : ''}`}>
-                {t('nav.admin')}
-              </Link>
-            )}
             <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '0 0.5rem' }}>
               {user?.username}
             </span>

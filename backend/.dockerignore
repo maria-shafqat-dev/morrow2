@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+*.ps1
+*.bat
+*test*.py
+*debug*.py

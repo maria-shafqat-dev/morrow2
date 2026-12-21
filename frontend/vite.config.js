@@ -21,14 +21,14 @@ export default defineConfig(({ mode }) => {
       allowedHosts,
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:8000',
+          target: env.VITE_API_URL || 'https://p01--morrow2--n8gtz8d7sb6w.code.run',
           changeOrigin: true,
           configure: (proxy, _options) => {
             proxy.on('error', (err, _req, res) => {
               if (!res.headersSent) {
                 res.writeHead(503, { 'Content-Type': 'application/json' });
                 res.end(JSON.stringify({
-                  detail: 'Morrow backend (http://localhost:8000) is not running. Start it first, then try again.'
+                  detail: 'Morrow backend is not responding. Please try again.'
                 }));
               }
             });
@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
         // Instagram's media container fetches image_url from the public web.
         // Serve local uploads through the configured HTTPS tunnel as the app.
         '/uploads': {
-          target: 'http://127.0.0.1:8000',
+          target: env.VITE_API_URL || 'https://p01--morrow2--n8gtz8d7sb6w.code.run',
           changeOrigin: true,
         },
       },

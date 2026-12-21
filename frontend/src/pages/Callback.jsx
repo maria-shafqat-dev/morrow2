@@ -101,7 +101,11 @@ function Callback() {
 
   return (
     <main className="social-callback-page">
-      <section className={`social-callback-card social-callback-card--${phase}`} aria-live="polite">
+      <section
+        className={`social-callback-card social-callback-card--${phase}`}
+        role="status"
+        aria-live="polite"
+      >
         <div className="social-callback-brand">
           <Logo size={34} />
         </div>
