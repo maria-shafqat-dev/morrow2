@@ -29,7 +29,16 @@ export default function Payments({ user, onLogout }) {
   }, [requestedPlan]);
 
   const plan = plans.find((item) => item.id === planId);
-  useEffect(() => { api.get('/payments/my').then(({ data }) => setHistory(data.payments || [])).catch(() => {}); }, []);
+  const refreshHistory = () => api.get('/payments/my').then(({ data }) => setHistory(data.payments || []));
+  useEffect(() => { refreshHistory().catch(() => {}); }, []);
+  const paymentCounts = history.reduce((counts, payment) => {
+    const status = String(payment.status || 'pending').toLowerCase();
+    if (status === 'verified') counts.verified += 1;
+    else if (status === 'rejected') counts.rejected += 1;
+    else counts.pending += 1;
+    return counts;
+  }, { pending: 0, verified: 0, rejected: 0 });
+  const latestPayment = history[0];
   const submitPayment = async (event) => {
     event.preventDefault(); setBusy(true); setNotice('');
     const formElement = event.currentTarget;
@@ -67,6 +76,16 @@ export default function Payments({ user, onLogout }) {
           </div>
           <span className="m-payments__hero-icon" aria-hidden="true"><CreditCard size={25} /></span>
         </header>
+
+        <section className="payment-overview" aria-labelledby="payment-overview-title">
+          <div className="payment-overview__top"><div><span>PAYMENT CENTER</span><h2 id="payment-overview-title">Payment overview</h2><p>Track submitted transactions and verification status.</p></div><button type="button" onClick={() => refreshHistory().catch((error) => setNotice(`Could not refresh payment status: ${error.message}`))}><ReceiptText size={16} /> Refresh</button></div>
+          <div className="payment-overview__grid">
+            <article className="payment-overview__tile payment-overview__tile--pending"><Clock3 size={18} /><span>Pending</span><strong>{paymentCounts.pending}</strong></article>
+            <article className="payment-overview__tile payment-overview__tile--verified"><CircleCheck size={18} /><span>Verified</span><strong>{paymentCounts.verified}</strong></article>
+            <article className="payment-overview__tile payment-overview__tile--rejected"><CircleX size={18} /><span>Rejected</span><strong>{paymentCounts.rejected}</strong></article>
+            <article className="payment-overview__latest"><span>Latest payment</span>{latestPayment ? <><strong>{latestPayment.plan} · PKR {Number(latestPayment.amount).toLocaleString()}</strong><small>{new Date(latestPayment.created_at || latestPayment.payment_date).toLocaleString()} · {String(latestPayment.status || 'pending').toLowerCase() === 'verified' ? 'Verified' : String(latestPayment.status || 'pending').toLowerCase() === 'rejected' ? 'Rejected' : 'Pending'}</small></> : <><strong>No payments yet</strong><small>Your submitted payment status will appear here.</small></>}</article>
+          </div>
+        </section>
 
         <div className="m-payments__checkout">
           <section className="m-payments__card" aria-labelledby="payment-plan-title">
@@ -115,7 +134,7 @@ export default function Payments({ user, onLogout }) {
               {notice && <p className="m-payments__notice" role="status">{notice}</p>}
             </form>
             <section className="payment-history" ref={historyRef} aria-labelledby="payment-history-title">
-              <div className="payment-history__heading"><h3 id="payment-history-title">My Payment History</h3><button type="button" onClick={() => api.get('/payments/my').then(({ data }) => setHistory(data.payments || [])).catch((error) => setNotice(`Could not refresh payment history: ${error.message}`))}>Refresh status</button></div>
+              <div className="payment-history__heading"><h3 id="payment-history-title">My Payment History</h3><button type="button" onClick={() => refreshHistory().catch((error) => setNotice(`Could not refresh payment history: ${error.message}`))}>Refresh status</button></div>
               <div className="payment-history__table-wrap"><table><thead><tr><th>Name</th><th>Plan / Credits</th><th>Amount (PKR)</th><th>TID / Reference</th><th>Date</th><th>Status</th></tr></thead><tbody>
                 {history.map((item) => {
                   const state = String(item.status || 'pending').toLowerCase();
