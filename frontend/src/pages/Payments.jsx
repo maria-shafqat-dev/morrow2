@@ -104,6 +104,10 @@ export default function Payments({ user, onLogout }) {
                 </label>
               ))}
             </fieldset>
+            <div className="manual-payment manual-payment--left">
+              <img src="/easypaisa-qr.png" alt="EasyPaisa QR for Maria Shafqat" />
+              <div><strong>EasyPaisa · MARIA SHAFQAT</strong><p>MSISDN ending 7454</p><p>Scan the QR to pay your selected plan.</p></div>
+            </div>
           </section>
 
           <section className="m-payments__card m-payments__summary" aria-labelledby="payment-summary-title">
@@ -114,10 +118,6 @@ export default function Payments({ user, onLogout }) {
             <div className="m-payments__summary-line"><span>Selected plan</span><strong>{plan.name}</strong></div>
             <div className="m-payments__summary-line"><span>Credits</span><strong>{plan.credits}</strong></div>
             <div className="m-payments__total"><span>Amount</span><strong>{plan.price}</strong></div>
-            <div className="manual-payment">
-              <img src="/easypaisa-qr.png" alt="EasyPaisa QR for Maria Shafqat" />
-              <div><strong>EasyPaisa · MARIA SHAFQAT</strong><p>MSISDN ending 7454</p><p>Scan the QR to pay.</p></div>
-            </div>
             <form className="manual-payment-form" onSubmit={submitPayment}>
               <h3>Submit payment details</h3>
               <label>Plan<select value={planId} onChange={(e) => setPlanId(e.target.value)}>{plans.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.price} — {item.credits}</option>)}</select></label>
@@ -133,7 +133,9 @@ export default function Payments({ user, onLogout }) {
               <button className="m-payments__action" disabled={busy}>{busy ? 'Submitting…' : 'Submit Payment for Verification'}</button>
               {notice && <p className="m-payments__notice" role="status">{notice}</p>}
             </form>
-            <section className="payment-history" ref={historyRef} aria-labelledby="payment-history-title">
+          </section>
+        </div>
+        <section className="m-payments__card payment-history" ref={historyRef} aria-labelledby="payment-history-title">
               <div className="payment-history__heading"><h3 id="payment-history-title">My Payment History</h3><button type="button" onClick={() => refreshHistory().catch((error) => setNotice(`Could not refresh payment history: ${error.message}`))}>Refresh status</button></div>
               <div className="payment-history__table-wrap"><table><thead><tr><th>Name</th><th>Plan / Credits</th><th>Amount (PKR)</th><th>TID / Reference</th><th>Date</th><th>Status</th></tr></thead><tbody>
                 {history.map((item) => {
@@ -144,9 +146,7 @@ export default function Payments({ user, onLogout }) {
                 })}
                 {!history.length && <tr><td colSpan="6" className="payment-history__empty">No payments submitted yet.</td></tr>}
               </tbody></table></div>
-            </section>
-          </section>
-        </div>
+        </section>
       </div>
       {successOpen && <div className="payment-success-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSuccessOpen(false); }}><section className="payment-success-modal" role="dialog" aria-modal="true" aria-labelledby="payment-success-title"><button className="payment-success-close" type="button" aria-label="Close" onClick={() => setSuccessOpen(false)}><X size={20} /></button><span className="payment-success-check"><Check size={36} strokeWidth={3} /></span><h2 id="payment-success-title">Payment Submitted Successfully</h2><p>Waiting for Verification</p><button className="m-payments__action" type="button" onClick={() => { setSuccessOpen(false); historyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Close and view payment history</button></section></div>}
     </WorkspaceShell>
