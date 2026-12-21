@@ -44,7 +44,9 @@ function tr(key) {
   }
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL
+  || import.meta.env.VITE_API_BASE_URL
+  || 'https://p01--morrow2--n8gtz8d7sb6w.code.run/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -76,6 +78,11 @@ api.interceptors.response.use(
   (error) => {
     console.error(`[AXIOS] ERROR:`, error.code, error.response?.status, error.message);
     if (error.response?.status === 401) {
+      // A rejected credential/reset request is not an expired signed-in
+      // session. Keep its backend response so the form can show the reason.
+      const authAction = /(?:^|\/)auth\/(?:login|register|signup|forgot-password|reset-password)(?:$|[/?])/i
+        .test(String(error.config?.url || ''));
+      if (authAction) return Promise.reject(error);
       // A local UI preview has no real backend session; keep the preview open
       // when authenticated API calls fail so the user can still inspect pages.
       if (isLocalUiPreview()) return Promise.reject(error);
@@ -102,7 +109,12 @@ api.interceptors.response.use(
       // A running backend can return 503 when a dependency (such as
       // Firestore) is unavailable. Preserve its actionable detail instead
       // of incorrectly claiming that the backend itself is offline.
-      return Promise.reject(new Error(extractApiError(error, tr('auth.backendDown'))));
+      // Keep the original Axios response attached. Auth forms and other callers
+      // use response.data.detail to show the backend's actionable explanation;
+      // replacing this with a plain Error caused login to hide it as a generic
+      // "Login failed" toast.
+      error.message = extractApiError(error, tr('auth.backendDown'));
+      return Promise.reject(error);
     }
     return Promise.reject(error);
   }

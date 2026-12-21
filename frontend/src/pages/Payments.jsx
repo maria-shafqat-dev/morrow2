@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CircleCheck, CircleX, Clock3, CreditCard, ReceiptText, Search } from 'lucide-react';
+import { Check, CircleCheck, CircleX, Clock3, CreditCard, ReceiptText, Search, X } from 'lucide-react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import api from '../api/axios';
 import './Payments.css';
@@ -16,6 +16,8 @@ export default function Payments({ user, onLogout }) {
   const [history, setHistory] = useState([]);
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState('');
+  const [successOpen, setSuccessOpen] = useState(false);
+  const historyRef = useRef(null);
   const [searchParams] = useSearchParams();
   const requestedPlan = searchParams.get('plan');
   const [planId, setPlanId] = useState(() => plans.some((item) => item.id === requestedPlan) ? requestedPlan : 'starter');
@@ -40,8 +42,8 @@ export default function Payments({ user, onLogout }) {
         tid: form.get('transaction_id'), payment_date: new Date(form.get('payment_datetime')).toISOString(),
         receipt_data: receipt || null, notes: form.get('notes') || null,
       });
-      setNotice(data.message); formElement.reset(); setReceipt('');
-      const { data: updated } = await api.get('/payments/my'); setHistory(updated.payments || []);
+      setNotice(data.message); formElement.reset(); setReceipt(''); setSuccessOpen(true);
+      api.get('/payments/my').then(({ data: updated }) => setHistory(updated.payments || [])).catch(() => {});
     } catch (error) {
       const detail = error.response?.data?.detail;
       const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((item) => item.msg).filter(Boolean).join('; ') : '';
@@ -61,7 +63,7 @@ export default function Payments({ user, onLogout }) {
           <div>
             <span className="m-payments__eyebrow">Morrow workspace</span>
             <h1>Payments</h1>
-            <p>Choose the plan that fits your workspace.</p>
+            <p>Choose a credit plan for your workspace.</p>
           </div>
           <span className="m-payments__hero-icon" aria-hidden="true"><CreditCard size={25} /></span>
         </header>
@@ -70,7 +72,7 @@ export default function Payments({ user, onLogout }) {
           <section className="m-payments__card" aria-labelledby="payment-plan-title">
             <div className="m-payments__heading">
               <span className="m-payments__icon"><CreditCard size={20} /></span>
-              <div><h2 id="payment-plan-title">Select a plan</h2><p>Choose a 30 day credit allowance.</p></div>
+              <div><h2 id="payment-plan-title">Select a plan</h2><p>Choose the credit allowance that fits your workspace.</p></div>
             </div>
             <fieldset className="m-payments__plans">
               <legend className="m-payments__sr-only">Available plans</legend>
@@ -79,7 +81,7 @@ export default function Payments({ user, onLogout }) {
                   <input type="radio" name="payment-plan" value={item.id} checked={planId === item.id} onChange={() => { setPlanId(item.id); setNotice(''); }} />
                   <span className="m-payments__radio" aria-hidden="true" />
                   <span className="m-payments__plan-name"><strong>{item.name}</strong><small>{item.credits}</small></span>
-                  <span className="m-payments__plan-price">{item.price}<small> / 30 days</small></span>
+                  <span className="m-payments__plan-price">{item.price}</span>
                 </label>
               ))}
             </fieldset>
@@ -112,10 +114,22 @@ export default function Payments({ user, onLogout }) {
               <button className="m-payments__action" disabled={busy}>{busy ? 'Submitting…' : 'Submit Payment for Verification'}</button>
               {notice && <p className="m-payments__notice" role="status">{notice}</p>}
             </form>
-            <section><h3>My payment history</h3>{history.length ? history.map((item) => <p key={item.id}>{item.plan} · PKR {item.amount} · <strong>{item.status}</strong></p>) : <p>No submitted payments yet.</p>}</section>
+            <section className="payment-history" ref={historyRef} aria-labelledby="payment-history-title">
+              <div className="payment-history__heading"><h3 id="payment-history-title">My Payment History</h3><button type="button" onClick={() => api.get('/payments/my').then(({ data }) => setHistory(data.payments || [])).catch((error) => setNotice(`Could not refresh payment history: ${error.message}`))}>Refresh status</button></div>
+              <div className="payment-history__table-wrap"><table><thead><tr><th>Name</th><th>Plan / Credits</th><th>Amount (PKR)</th><th>TID / Reference</th><th>Date</th><th>Status</th></tr></thead><tbody>
+                {history.map((item) => {
+                  const state = String(item.status || 'pending').toLowerCase();
+                  const planInfo = plans.find((entry) => entry.name === item.plan);
+                  const label = state === 'verified' ? 'Verified' : state === 'rejected' ? 'Rejected' : 'Pending';
+                  return <tr key={item.id} className={`payment-history__row payment-history__row--${state}`}><td>{item.full_name}</td><td>{item.plan} · {planInfo?.credits || ''}</td><td>{Number(item.amount).toLocaleString()}</td><td>{item.tid}</td><td>{item.payment_date ? new Date(item.payment_date).toLocaleString() : '—'}</td><td><span className={`payment-status payment-status--${state}`}>{label}</span></td></tr>;
+                })}
+                {!history.length && <tr><td colSpan="6" className="payment-history__empty">No payments submitted yet.</td></tr>}
+              </tbody></table></div>
+            </section>
           </section>
         </div>
       </div>
+      {successOpen && <div className="payment-success-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSuccessOpen(false); }}><section className="payment-success-modal" role="dialog" aria-modal="true" aria-labelledby="payment-success-title"><button className="payment-success-close" type="button" aria-label="Close" onClick={() => setSuccessOpen(false)}><X size={20} /></button><span className="payment-success-check"><Check size={36} strokeWidth={3} /></span><h2 id="payment-success-title">Payment Submitted Successfully</h2><p>Waiting for Verification</p><button className="m-payments__action" type="button" onClick={() => { setSuccessOpen(false); historyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Close and view payment history</button></section></div>}
     </WorkspaceShell>
   );
 }
