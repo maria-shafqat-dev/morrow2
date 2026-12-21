@@ -44,9 +44,12 @@ function tr(key) {
   }
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL
-  || import.meta.env.VITE_API_BASE_URL
-  || 'https://p01--morrow2--n8gtz8d7sb6w.code.run/api';
+const configuredApiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = configuredApiUrl
+  ? (/^https?:\/\//i.test(configuredApiUrl)
+      ? `${configuredApiUrl.replace(/\/+$/, '')}${/\/api$/i.test(configuredApiUrl) ? '' : '/api'}`
+      : configuredApiUrl)
+  : 'https://p01--morrow2--n8gtz8d7sb6w.code.run/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

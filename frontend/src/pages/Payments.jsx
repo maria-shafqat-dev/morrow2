@@ -29,7 +29,7 @@ export default function Payments({ user, onLogout }) {
   }, [requestedPlan]);
 
   const plan = plans.find((item) => item.id === planId);
-  const refreshHistory = () => api.get('/payments/my').then(({ data }) => setHistory(data.payments || []));
+  const refreshHistory = () => api.get('/payments/my', { timeout: 30000 }).then(({ data }) => setHistory(data.payments || []));
   useEffect(() => { refreshHistory().catch(() => {}); }, []);
   const paymentCounts = history.reduce((counts, payment) => {
     const status = String(payment.status || 'pending').toLowerCase();
@@ -50,9 +50,9 @@ export default function Payments({ user, onLogout }) {
         payment_method: form.get('payment_method'), sender_account: form.get('sender_account'),
         tid: form.get('transaction_id'), payment_date: new Date(form.get('payment_datetime')).toISOString(),
         receipt_data: receipt || null, notes: form.get('notes') || null,
-      });
+      }, { timeout: 60000 });
       setNotice(data.message); formElement.reset(); setReceipt(''); setSuccessOpen(true);
-      api.get('/payments/my').then(({ data: updated }) => setHistory(updated.payments || [])).catch(() => {});
+      api.get('/payments/my', { timeout: 30000 }).then(({ data: updated }) => setHistory(updated.payments || [])).catch(() => {});
     } catch (error) {
       const detail = error.response?.data?.detail;
       const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((item) => item.msg).filter(Boolean).join('; ') : '';
