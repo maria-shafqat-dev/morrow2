@@ -27,7 +27,6 @@ const Scheduler = lazy(() => import('./pages/Scheduler'));
 const Calendar = lazy(() => import('./pages/Calendar'));
 const History = lazy(() => import('./pages/History'));
 const Payments = lazy(() => import('./pages/Payments'));
-const Admin = lazy(() => import('./pages/Admin'));
 const Profile = lazy(() => import('./pages/Profile'));
 const BusinessProfilePage = lazy(() => import('./pages/BusinessProfilePage'));
 const AIResponder = lazy(() => import('./pages/AIResponder'));
@@ -39,6 +38,7 @@ function ProtectedRoute({ children }) {
   // enforces real authorization on every API call.
   return isAuthenticated() ? children : <Navigate to="/login" replace />;
 }
+
 
 function AppContent() {
   const [user, setUser] = useState(() => {
@@ -89,10 +89,12 @@ function AppContent() {
     const onTokensUpdated = (e) => {
       const tokens = e?.detail?.tokens;
       const isUnlimited = e?.detail?.isUnlimited;
+      const featureCredits = e?.detail?.featureCredits;
       setUser((prev) => {
         const next = { ...(prev || {}) };
         if (typeof tokens === 'number') next.free_tokens = tokens;
         if (typeof isUnlimited === 'boolean') next.is_unlimited = isUnlimited;
+        if (featureCredits) next.feature_credits = featureCredits;
         return next;
       });
     };
@@ -302,22 +304,6 @@ function AppContent() {
                 <ErrorBoundary label="AI responder" reloadTo="/ai-responder" showDetail>
                   <AIResponder user={user} onLogout={handleLogout} />
                 </ErrorBoundary>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/users"
-            element={
-              <ProtectedRoute>
-                <Admin user={user} onLogout={handleLogout} view="users" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <Admin user={user} onLogout={handleLogout} />
               </ProtectedRoute>
             }
           />

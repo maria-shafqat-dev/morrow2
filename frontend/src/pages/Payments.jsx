@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Check, CircleCheck, CircleX, Clock3, CreditCard, ReceiptText, Search } from 'lucide-react';
+import { CircleCheck, CircleX, Clock3, ReceiptText, Search } from 'lucide-react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import api from '../api/axios';
 import './Payments.css';
 
 const plans = [
-  { id: 'starter', name: 'Starter', price: 'PKR 1,500', credits: '50 credits', link: import.meta.env.VITE_STRIPE_STARTER_LINK },
-  { id: 'plus', name: 'Plus', price: 'PKR 4,000', credits: '150 credits', link: import.meta.env.VITE_STRIPE_PLUS_LINK },
-  { id: 'enterprise', name: 'Enterprise', price: 'PKR 8,000', credits: '500+ credits', link: import.meta.env.VITE_STRIPE_ENTERPRISE_LINK },
+  { id: 'starter', name: 'Starter', price: 'PKR 1,500', credits: '50 credits' },
+  { id: 'plus', name: 'Plus', price: 'PKR 4,000', credits: '100 credits' },
+  { id: 'enterprise', name: 'Enterprise', price: 'PKR 8,000', credits: '50 credits per account' },
 ];
 
 export default function Payments({ user, onLogout }) {
@@ -43,9 +43,6 @@ export default function Payments({ user, onLogout }) {
       const { data: updated } = await api.get('/payments/my'); setHistory(updated.payments || []);
     } catch (error) { setNotice(error.response?.data?.detail || 'Could not submit payment. Please try again.'); }
     finally { setBusy(false); }
-  };
-  const continueToCheckout = () => {
-    window.location.assign('https://www.kelviq.com/checkout/cs_HkFqunrqzQUn0LNpjySNT3u5FAQsv8Fh0sm7WDAn7bgnr/');
   };
 
   return (
@@ -93,6 +90,7 @@ export default function Payments({ user, onLogout }) {
             </div>
             <form className="manual-payment-form" onSubmit={submitPayment}>
               <h3>Submit payment details</h3>
+              <label>Plan<select value={planId} onChange={(e) => setPlanId(e.target.value)}>{plans.map((item) => <option key={item.id} value={item.id}>{item.name} — {item.price} — {item.credits}</option>)}</select></label>
               <label>Full name<input name="full_name" autoComplete="name" required /></label>
               <label>Account email<input value={user?.email || ''} readOnly /></label>
               <label>Amount paid (PKR)<input name="amount_pkr" type="number" min="1" step="1" defaultValue={plan.price.replace(/[^\d]/g, '')} required /></label>

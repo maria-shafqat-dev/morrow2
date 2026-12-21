@@ -1,20 +1,8 @@
-"""Subscription & billing endpoints for the Free-Trial / Pro paywall.
-
-Paid Pro plans are NOT purchased through an automated payment gateway. Instead,
-the upgrade flow directs users to contact the administrator (meveryx@gmail.com)
-who manually activates Pro via ``POST /api/admin/activate-user``. The simulated
-``/billing/subscribe`` endpoint is retained only as a non-UI helper.
-
-In addition, a Freemium token system is in place: standard / premium upgrades
-grant a fixed token allotment (50 / 150) that is consumed per core action, so
-API usage stays capped even after paying.
-"""
-from datetime import timedelta
-from math import ceil
+"""Billing status, manual payment submissions, and credit plan metadata."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 from datetime import datetime
+from pydantic import BaseModel, Field
 
 from config import utc_now
 import firebase_db
@@ -61,12 +49,12 @@ async def my_payments(user: dict = Depends(get_current_user)):
 
 # Per-plan one-time token allotment granted on a successful purchase.
 PLAN_CONFIG = {
-    "starter": {"tokens": 50, "days": 30, "price": "1,500 PKR", "price_range": "1,500 PKR"},
-    "standard": {"tokens": 50, "days": 30, "price": "1,200 PKR", "price_range": "1,000 - 1,500 PKR"},
-    "plus": {"tokens": 150, "days": 30, "price": "2,800 PKR", "price_range": "2,000 - 4,000 PKR"},
-    "premium": {"tokens": 150, "days": 30, "price": "2,800 PKR", "price_range": "2,000 - 4,000 PKR"},
-    "enterprise": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
-    "pro": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
+    "starter": {"tokens": 50, "credits": 50, "price": "1,500 PKR", "price_range": "1,500 PKR"},
+    "standard": {"tokens": 50, "credits": 50, "price": "1,500 PKR", "price_range": "1,500 PKR"},
+    "plus": {"tokens": 100, "credits": 100, "price": "4,000 PKR", "price_range": "4,000 PKR"},
+    "premium": {"tokens": 100, "credits": 100, "price": "4,000 PKR", "price_range": "4,000 PKR"},
+    "enterprise": {"tokens": 50, "credits": 50, "price": "8,000 PKR", "price_range": "8,000 PKR per account"},
+    "pro": {"tokens": 50, "credits": 50, "price": "8,000 PKR", "price_range": "8,000 PKR per account"},
 }
 
 

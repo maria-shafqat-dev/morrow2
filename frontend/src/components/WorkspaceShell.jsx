@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Bot, Building2, CalendarDays, ChevronRight, CreditCard, History, Image, LayoutDashboard, Megaphone,
-  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound, UsersRound, X,
+  LogOut, LucideProvider, Menu, PanelLeftClose, PanelLeftOpen, Plus, UserRound, X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Badge, Button, IconButton } from './ui';
@@ -41,9 +41,6 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
     { label: t('nav.history'), to: '/history', icon: History, key: 'history' },
     { label: 'Payments', to: '/payments', icon: CreditCard, key: 'payments' },
     { label: t('profile.title'), to: '/business-profile', icon: Building2, key: 'business-profile' },
-    ...(user?.is_admin
-      ? [{ label: 'Users', to: '/users', icon: UsersRound, key: 'users' }, { label: t('nav.admin'), to: '/admin', icon: Settings, key: 'admin' }]
-      : []),
   ];
   const current = navItems.find((item) => item.key === activeRoute) || (activeRoute === 'channels' ? { label: t('dashboard.channelsLabel') || 'Connected channels' } : navItems[0]);
 
@@ -67,8 +64,11 @@ export default function WorkspaceShell({ user, onLogout, children, active, legac
   }, [mobileOpen]);
 
   const displayName = user?.display_name || (user?.username || '').split('@')[0] || t('nav.workspaceUser');
-  const businessName = user?.profile?.business_name || (user?.is_unlimited ? t('dashboard.proMember') : t('dashboard.freeWorkspace'));
-  const credits = user?.is_unlimited ? t('nav.creditsUnlimited') : t('nav.credits', { count: user?.free_tokens ?? 0 });
+  const businessName = user?.profile?.business_name || (user?.plan && user.plan !== 'free' ? t('dashboard.proMember') : t('dashboard.freeWorkspace'));
+  const featureCredits = user?.feature_credits;
+  const unlimitedCredits = !!featureCredits?.credit_unlimited;
+  const creditCount = featureCredits?.custom_limits && typeof featureCredits.credit_balance === 'number' ? featureCredits.credit_balance : (user?.free_tokens ?? 0);
+  const credits = unlimitedCredits ? t('nav.creditsUnlimited') : t('nav.credits', { count: creditCount });
   return (
     <LucideProvider size={18} strokeWidth={1.5}>
       <div className={`m-app${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}>

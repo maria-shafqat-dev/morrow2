@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useLanguage } from '../i18n/LanguageContext';
-import { Logo } from '../components/ui';
 import api from '../api/axios';
 import { consumeSocialOAuthState } from '../api/socialOAuth';
 
@@ -52,20 +51,16 @@ function Callback() {
   }, [platform, navigate, t]);
 
   return (
-    <>
-      <nav className="navbar">
-        <div className="navbar-brand"><Logo size={32} /></div>
-      </nav>
-      <div className="auth-container">
-        <div className="auth-card" style={{ textAlign: 'center' }}>
+    <main className="oauth-callback-screen">
+        <div className="auth-card oauth-callback-card" role="status" aria-live="polite">
+          <span className="oauth-callback-spinner" aria-hidden="true" />
           <h1>{platform?.charAt(0).toUpperCase() + platform?.slice(1)}</h1>
           <p className="subtitle" style={{ marginTop: '1rem' }}>{status}</p>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '1rem' }}>
             {t('callback.redirecting')}
           </p>
         </div>
-      </div>
-    </>
+    </main>
   );
 }
 
