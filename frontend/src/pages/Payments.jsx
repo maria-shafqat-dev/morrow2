@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, CircleCheck, CircleX, Clock3, CreditCard, ReceiptText, Search } from 'lucide-react';
 import WorkspaceShell from '../components/WorkspaceShell';
+import api from '../api/axios';
 import './Payments.css';
 
 const plans = [
@@ -12,6 +13,9 @@ const plans = [
 
 export default function Payments({ user, onLogout }) {
   const [notice, setNotice] = useState('');
+  const [history, setHistory] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState('');
   const [searchParams] = useSearchParams();
   const requestedPlan = searchParams.get('plan');
   const [planId, setPlanId] = useState(() => plans.some((item) => item.id === requestedPlan) ? requestedPlan : 'starter');
@@ -23,6 +27,23 @@ export default function Payments({ user, onLogout }) {
   }, [requestedPlan]);
 
   const plan = plans.find((item) => item.id === planId);
+  useEffect(() => { api.get('/payments/my').then(({ data }) => setHistory(data.payments || [])).catch(() => {}); }, []);
+  const submitPayment = async (event) => {
+    event.preventDefault(); setBusy(true); setNotice('');
+    const form = new FormData(event.currentTarget);
+    const amount = Number(form.get('amount_pkr'));
+    try {
+      const { data } = await api.post('/payments/submit', {
+        full_name: form.get('full_name'), plan: plan.name, amount_pkr: amount,
+        payment_method: form.get('payment_method'), sender_account: form.get('sender_account'),
+        transaction_id: form.get('transaction_id'), payment_datetime: new Date(form.get('payment_datetime')).toISOString(),
+        receipt_data: receipt || null, notes: form.get('notes') || null,
+      });
+      setNotice(data.message); event.currentTarget.reset(); setReceipt('');
+      const { data: updated } = await api.get('/payments/my'); setHistory(updated.payments || []);
+    } catch (error) { setNotice(error.response?.data?.detail || 'Could not submit payment. Please try again.'); }
+    finally { setBusy(false); }
+  };
   const continueToCheckout = () => {
     window.location.assign('https://www.kelviq.com/checkout/cs_HkFqunrqzQUn0LNpjySNT3u5FAQsv8Fh0sm7WDAn7bgnr/');
   };
@@ -66,14 +87,25 @@ export default function Payments({ user, onLogout }) {
             <div className="m-payments__summary-line"><span>Selected plan</span><strong>{plan.name}</strong></div>
             <div className="m-payments__summary-line"><span>Credits</span><strong>{plan.credits}</strong></div>
             <div className="m-payments__total"><span>Amount</span><strong>{plan.price}</strong></div>
-            <div className="m-payments__method">
-              <CreditCard size={19} aria-hidden="true" />
-              <div><strong>Card payment</strong><p>Enter your card and contact details on the Kelviq checkout page.</p></div>
+            <div className="manual-payment">
+              <img src="/easypaisa-qr.png" alt="EasyPaisa QR for Maria Shafqat" />
+              <div><strong>EasyPaisa · MARIA SHAFQAT</strong><p>MSISDN ending 7454</p><p>Scan the QR to pay.</p></div>
             </div>
-            <button className="m-payments__action" type="button" onClick={continueToCheckout}>
-              Continue to payment <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            {notice && <p className="m-payments__notice" role="status">{notice}</p>}
+            <form className="manual-payment-form" onSubmit={submitPayment}>
+              <h3>Submit payment details</h3>
+              <label>Full name<input name="full_name" autoComplete="name" required /></label>
+              <label>Account email<input value={user?.email || ''} readOnly /></label>
+              <label>Amount paid (PKR)<input name="amount_pkr" type="number" min="1" step="1" defaultValue={plan.price.replace(/[^\d]/g, '')} required /></label>
+              <label>Payment method<select name="payment_method"><option value="easypaisa_qr">EasyPaisa QR</option><option value="bank_transfer">Bank transfer</option></select></label>
+              <label>Sender account title / mobile<input name="sender_account" required /></label>
+              <label>Transaction ID / TID / reference<input name="transaction_id" required /></label>
+              <label>Payment date & time<input name="payment_datetime" type="datetime-local" required /></label>
+              <label>Receipt screenshot (optional)<input type="file" accept="image/*,.pdf" onChange={async (e) => { const f=e.target.files?.[0]; if (!f) return; if(f.size>5*1024*1024){setNotice('Receipt must be 5 MB or smaller.');return;} setReceipt(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);})); }} /></label>
+              <label>Notes (optional)<textarea name="notes" rows="3" /></label>
+              <button className="m-payments__action" disabled={busy}>{busy ? 'Submitting…' : 'Submit Payment for Verification'}</button>
+              {notice && <p className="m-payments__notice" role="status">{notice}</p>}
+            </form>
+            <section><h3>My payment history</h3>{history.length ? history.map((item) => <p key={item.id}>{item.plan} · PKR {item.amount_pkr} · <strong>{item.status}</strong></p>) : <p>No submitted payments yet.</p>}</section>
           </section>
         </div>
       </div>

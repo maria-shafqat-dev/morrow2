@@ -10,19 +10,54 @@ grant a fixed token allotment (50 / 150) that is consumed per core action, so
 API usage stays capped even after paying.
 """
 from datetime import timedelta
+from math import ceil
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
+from datetime import datetime
 
 from config import utc_now
 import firebase_db
 import limits
-from deps import get_current_user, compute_subscription, require_admin
+from deps import get_current_user, compute_subscription
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
-admin_router = APIRouter(tags=["admin"])
+payments_router = APIRouter(prefix="/api/payments", tags=["payments"])
 
 TRIAL_DAYS = 30
+
+class ManualPaymentRequest(BaseModel):
+    full_name: str = Field(min_length=1, max_length=160)
+    plan: str = Field(min_length=1, max_length=80)
+    amount_pkr: float = Field(gt=0)
+    payment_method: str = Field(pattern="^(easypaisa_qr|bank_transfer)$")
+    sender_account: str = Field(min_length=1, max_length=160)
+    transaction_id: str = Field(min_length=1, max_length=160)
+    payment_datetime: datetime
+    receipt_data: str | None = Field(default=None, max_length=8_000_000)
+    notes: str | None = Field(default=None, max_length=2000)
+
+@payments_router.post("/submit")
+async def submit_manual_payment(payload: ManualPaymentRequest, user: dict = Depends(get_current_user)):
+    record = payload.model_dump()
+    record.update({"email": user.get("email", ""), "user_id": user["id"], "status": "pending", "created_at": utc_now()})
+    ref = firebase_db.payments.document()
+    await ref.set(record)
+    record["id"] = ref.id
+    record["created_at"] = record["created_at"].isoformat()
+    return {"payment": record, "message": "Payment submitted successfully! Our team will verify your transaction and activate your plan shortly."}
+
+@payments_router.get("/my")
+async def my_payments(user: dict = Depends(get_current_user)):
+    query = firebase_db.payments.where("user_id", "==", user["id"]).order_by("created_at", direction="DESCENDING")
+    records = []
+    async for snap in query.stream():
+        row = snap.to_dict() or {}
+        row["id"] = snap.id
+        if isinstance(row.get("created_at"), datetime): row["created_at"] = row["created_at"].isoformat()
+        if isinstance(row.get("payment_datetime"), datetime): row["payment_datetime"] = row["payment_datetime"].isoformat()
+        records.append(row)
+    return {"payments": records}
 
 # Per-plan one-time token allotment granted on a successful purchase.
 PLAN_CONFIG = {
@@ -33,27 +68,6 @@ PLAN_CONFIG = {
     "enterprise": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
     "pro": {"tokens": 500, "days": 30, "price": "6,500 PKR", "price_range": "6,000+ PKR / Custom"},
 }
-
-
-class ActivateRequest(BaseModel):
-    email: EmailStr
-
-
-@firebase_db.async_transactional
-async def _apply_plan(transaction, ref, fields: dict, now, add_tokens: int = 0) -> None:
-    """Write the plan fields; quota cycles stay anchored on the first activation date."""
-    snap = await ref.get(transaction=transaction)
-    current = snap.to_dict() or {}
-    update = {**fields, "subscription_started_at": current.get("subscription_started_at") or now}
-    if add_tokens:
-        update["free_tokens"] = int(current.get("free_tokens", 0) or 0) + add_tokens
-    transaction.update(ref, update)
-
-
-async def _set_plan(user_id: str, fields: dict, now, add_tokens: int = 0) -> dict:
-    ref = firebase_db.users.document(user_id)
-    await _apply_plan(firebase_db.db.transaction(), ref, fields, now, add_tokens)
-    return await firebase_db.get(ref)
 
 
 class PaymentSuccessRequest(BaseModel):
@@ -76,35 +90,6 @@ async def billing_usage(user: dict = Depends(get_current_user)):
         "user": user.get("email"),
         "plan": user.get("plan", "free"),
         "usage": usage,
-    }
-
-
-@admin_router.post("/api/admin/activate-user")
-async def admin_activate_user(
-    payload: ActivateRequest,
-    admin: dict = Depends(require_admin),
-):
-    """Manually flip a user to Pro.
-
-    Restricted to the administrator account. Extends the user's access by a
-    full year and marks them as subscribed so the paywall clears immediately.
-    """
-    email = payload.email.strip().lower()
-    target = await firebase_db.user_by_email(email)
-    if not target:
-        raise HTTPException(status_code=404, detail="User not found.")
-
-    now = utc_now()
-    updated = await _set_plan(target["id"], {
-        "subscribed": True,
-        "plan": "pro",
-        # Long activation window; admin can re-run to extend.
-        "subscription_ends_at": now + timedelta(days=365),
-        "trial_ends_at": now + timedelta(days=365),
-    }, now)
-    return {
-        **compute_subscription(updated),
-        "message": f"{email} has been activated as Morrow Pro.",
     }
 
 
@@ -134,3 +119,4 @@ async def cancel(user: dict = Depends(get_current_user)):
     await ref.update({"subscribed": False, "plan": "free"})
     updated = await firebase_db.get(ref)
     return {**compute_subscription(updated), "message": "Pro cancelled. You keep access until your period ends."}
+

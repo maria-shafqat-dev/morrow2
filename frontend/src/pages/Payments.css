@@ -257,3 +257,10 @@
   .m-payments--checkout-page .m-payments__card { padding: 16px; }
   .m-payments--checkout-page .m-payments__plan { min-height: 60px; padding: 10px; gap: 8px; }
 }
+.manual-payment { display:flex; align-items:center; gap:1rem; padding:1rem; margin:.7rem 0; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.manual-payment img { width:min(42vw,180px); height:auto; border-radius:8px; background:#fff; }
+.manual-payment-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; margin-top:1rem; }
+.manual-payment-form h3,.manual-payment-form button,.manual-payment-form .m-payments__notice { grid-column:1/-1; }
+.manual-payment-form label { display:grid; gap:.3rem; font-size:.82rem; font-weight:650; }
+.manual-payment-form input,.manual-payment-form select,.manual-payment-form textarea { width:100%; min-width:0; padding:.65rem; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); }
+@media(max-width:640px) { .manual-payment-form { grid-template-columns:1fr; } .manual-payment { flex-direction:column; text-align:center; } }

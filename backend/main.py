@@ -109,7 +109,7 @@ app.include_router(strategy.router)
 app.include_router(schedule.router)
 app.include_router(user.router)
 app.include_router(billing.router)
-app.include_router(billing.admin_router)
+app.include_router(billing.payments_router)
 app.include_router(responder.router)
 app.include_router(webhooks.router)
 app.include_router(canva.router)
@@ -143,3 +143,4 @@ async def tiktok_status():
     from tiktok_client import tiktok
 
     return await tiktok.check_connection()
+

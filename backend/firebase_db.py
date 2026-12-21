@@ -102,6 +102,7 @@ except Exception as e:
     db = _Unavailable(INIT_ERROR)
 
 users = db.collection("users")
+payments = db.collection("payments")
 user_emails = db.collection("user_emails")
 activities = db.collection("activities")
 password_resets = db.collection("password_resets")
