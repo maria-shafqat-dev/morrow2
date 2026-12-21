@@ -508,8 +508,8 @@ async def _pop_state(transaction, ref, provider: str):
     return doc
 
 
-def _dashboard_url(**params) -> str:
-    return f"{FRONTEND_URL}/dashboard?{urlencode({k: v for k, v in params.items() if v is not None})}"
+def _connection_result_url(**params) -> str:
+    return f"{FRONTEND_URL}/auth/callback/tiktok?{urlencode({k: v for k, v in params.items() if v is not None})}"
 
 
 @router.get("/tiktok/login")
@@ -540,7 +540,7 @@ async def tiktok_callback(
         return resp
 
     def fail(reason: str):
-        return finish(_dashboard_url(connection_success="false", platform="tiktok", error=reason))
+        return finish(_connection_result_url(connection_success="false", platform="tiktok", error=reason))
 
     # The user can cancel on TikTok's consent screen; TikTok then redirects
     # with ?error=access_denied instead of a code.
@@ -601,4 +601,4 @@ async def tiktok_callback(
     save_user_account(db_user["id"], "tiktok", account)
     print(f"[AUTH] Saved TikTok account for {db_user.get('email')} ({account['account_name']})")
 
-    return finish(_dashboard_url(connection_success="true", platform="tiktok"))
+    return finish(_connection_result_url(connection_success="true", platform="tiktok"))
