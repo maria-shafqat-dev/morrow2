@@ -62,11 +62,10 @@ DEFAULT_CORS_ORIGINS = ",".join(dict.fromkeys(
     [APP_BASE_URL]
     + ([APP_BASE_URL.replace("://localhost", "://127.0.0.1", 1)] if urlparse(APP_BASE_URL).hostname == "localhost" else [])
 ))
-CORS_ORIGINS = tuple(
-    origin.strip()
-    for origin in (os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS)).split(",")
-    if origin.strip()
-)
+CORS_ORIGINS = tuple(dict.fromkeys(
+    [origin.strip() for origin in os.getenv("CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",") if origin.strip()]
+    + ["https://p01--morrow-frontend--n8gtz8d7sb6w.code.run"]
+))
 
 # Administrator account that can manually approve Pro activations.
 # This is the ONLY account that may access the /admin panel and admin routes.
