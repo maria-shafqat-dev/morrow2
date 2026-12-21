@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CircleCheck, CircleX, Clock3, ReceiptText, Search } from 'lucide-react';
+import { CircleCheck, CircleX, Clock3, CreditCard, ReceiptText, Search } from 'lucide-react';
 import WorkspaceShell from '../components/WorkspaceShell';
 import api from '../api/axios';
 import './Payments.css';
