@@ -30,18 +30,27 @@ export default function Payments({ user, onLogout }) {
   useEffect(() => { api.get('/payments/my').then(({ data }) => setHistory(data.payments || [])).catch(() => {}); }, []);
   const submitPayment = async (event) => {
     event.preventDefault(); setBusy(true); setNotice('');
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const amount = Number(form.get('amount_pkr'));
     try {
       const { data } = await api.post('/payments/submit', {
-        full_name: form.get('full_name'), plan: plan.name, amount_pkr: amount,
+        full_name: form.get('full_name'), email: user?.email || '', plan: plan.name, amount,
         payment_method: form.get('payment_method'), sender_account: form.get('sender_account'),
-        transaction_id: form.get('transaction_id'), payment_datetime: new Date(form.get('payment_datetime')).toISOString(),
+        tid: form.get('transaction_id'), payment_date: new Date(form.get('payment_datetime')).toISOString(),
         receipt_data: receipt || null, notes: form.get('notes') || null,
       });
-      setNotice(data.message); event.currentTarget.reset(); setReceipt('');
+      setNotice(data.message); formElement.reset(); setReceipt('');
       const { data: updated } = await api.get('/payments/my'); setHistory(updated.payments || []);
-    } catch (error) { setNotice(error.response?.data?.detail || 'Could not submit payment. Please try again.'); }
+    } catch (error) {
+      const detail = error.response?.data?.detail;
+      const message = typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((item) => item.msg).filter(Boolean).join('; ') : '';
+      setNotice(message
+        ? `Payment submission failed (HTTP ${error.response.status}): ${message}`
+        : error.response
+          ? `Payment submission failed (HTTP ${error.response.status}). ${error.message}`
+          : `Payment submission failed: ${error.message || 'Network or CORS error; check the backend URL and browser console.'}`);
+    }
     finally { setBusy(false); }
   };
 
@@ -98,12 +107,12 @@ export default function Payments({ user, onLogout }) {
               <label>Sender account title / mobile<input name="sender_account" required /></label>
               <label>Transaction ID / TID / reference<input name="transaction_id" required /></label>
               <label>Payment date & time<input name="payment_datetime" type="datetime-local" required /></label>
-              <label>Receipt screenshot (optional)<input type="file" accept="image/*,.pdf" onChange={async (e) => { const f=e.target.files?.[0]; if (!f) return; if(f.size>5*1024*1024){setNotice('Receipt must be 5 MB or smaller.');return;} setReceipt(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);})); }} /></label>
+              <label>Receipt screenshot (optional)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={async (e) => { const f=e.target.files?.[0]; if (!f) return; if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(f.type)){setNotice('Receipt must be a JPG, PNG, WebP, or PDF file.');e.target.value='';return;} if(f.size>5*1024*1024){setNotice('Receipt must be 5 MB or smaller.');e.target.value='';return;} setReceipt(await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f);})); }} /></label>
               <label>Notes (optional)<textarea name="notes" rows="3" /></label>
               <button className="m-payments__action" disabled={busy}>{busy ? 'Submitting…' : 'Submit Payment for Verification'}</button>
               {notice && <p className="m-payments__notice" role="status">{notice}</p>}
             </form>
-            <section><h3>My payment history</h3>{history.length ? history.map((item) => <p key={item.id}>{item.plan} · PKR {item.amount_pkr} · <strong>{item.status}</strong></p>) : <p>No submitted payments yet.</p>}</section>
+            <section><h3>My payment history</h3>{history.length ? history.map((item) => <p key={item.id}>{item.plan} · PKR {item.amount} · <strong>{item.status}</strong></p>) : <p>No submitted payments yet.</p>}</section>
           </section>
         </div>
       </div>

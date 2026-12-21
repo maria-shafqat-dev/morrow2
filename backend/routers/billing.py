@@ -3,6 +3,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime
 from pydantic import BaseModel, Field
+import base64
+import binascii
+import mimetypes
+from pathlib import Path
+from uuid import uuid4
 
 from config import utc_now
 import firebase_db
@@ -16,19 +21,42 @@ TRIAL_DAYS = 30
 
 class ManualPaymentRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=160)
+    email: str = Field(default="", max_length=320)
     plan: str = Field(min_length=1, max_length=80)
-    amount_pkr: float = Field(gt=0)
+    amount: float = Field(gt=0)
     payment_method: str = Field(pattern="^(easypaisa_qr|bank_transfer)$")
     sender_account: str = Field(min_length=1, max_length=160)
-    transaction_id: str = Field(min_length=1, max_length=160)
-    payment_datetime: datetime
-    receipt_data: str | None = Field(default=None, max_length=8_000_000)
+    tid: str = Field(min_length=1, max_length=160)
+    payment_date: datetime
+    receipt_data: str | None = Field(default=None, max_length=7_000_000)
     notes: str | None = Field(default=None, max_length=2000)
 
 @payments_router.post("/submit")
 async def submit_manual_payment(payload: ManualPaymentRequest, user: dict = Depends(get_current_user)):
     record = payload.model_dump()
-    record.update({"email": user.get("email", ""), "user_id": user["id"], "status": "pending", "created_at": utc_now()})
+    receipt_data = record.pop("receipt_data", None)
+    receipt_url = None
+    if receipt_data:
+        try:
+            header, encoded = receipt_data.split(",", 1)
+            mime = header.removeprefix("data:").split(";", 1)[0].lower()
+            if mime not in {"image/jpeg", "image/png", "image/webp", "application/pdf"} or ";base64" not in header:
+                raise ValueError("unsupported receipt format")
+            content = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            raise HTTPException(status_code=422, detail="Receipt must be a valid JPG, PNG, WebP, or PDF file.")
+        if not content or len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Receipt must be 5 MB or smaller.")
+        suffix = mimetypes.guess_extension(mime) or ".bin"
+        upload_dir = Path(__file__).resolve().parent.parent / "static" / "uploads"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        filename = f"payment-{uuid4().hex}{suffix}"
+        (upload_dir / filename).write_bytes(content)
+        receipt_url = f"/uploads/{filename}"
+    record.update({
+        "email": user.get("email", ""), "user_id": user["id"],
+        "receipt_url": receipt_url, "status": "pending", "created_at": utc_now(),
+    })
     ref = firebase_db.payments.document()
     await ref.set(record)
     record["id"] = ref.id
@@ -43,7 +71,7 @@ async def my_payments(user: dict = Depends(get_current_user)):
         row = snap.to_dict() or {}
         row["id"] = snap.id
         if isinstance(row.get("created_at"), datetime): row["created_at"] = row["created_at"].isoformat()
-        if isinstance(row.get("payment_datetime"), datetime): row["payment_datetime"] = row["payment_datetime"].isoformat()
+        if isinstance(row.get("payment_date"), datetime): row["payment_date"] = row["payment_date"].isoformat()
         records.append(row)
     return {"payments": records}
 
